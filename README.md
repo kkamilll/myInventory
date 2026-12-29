@@ -39,6 +39,10 @@ Potrzebny jest serwer z Node.js i trwałym dyskiem: VPS, Render, Railway lub Fly
 
 Krok po kroku (HTTPS, przeniesienie danych, kopie): [docs/hosting.md](docs/hosting.md).
 
+## Bezpieczeństwo
+
+Jedno hasło do całej aplikacji, kontrola adresu hosta, blokada osadzania w ramkach, a serwer udostępnia tylko pliki z `public/`. Nie ma jeszcze limitu prób logowania ani ochrony CSRF, więc przed wystawieniem do internetu zobacz [TODO.md](TODO.md).
+
 ## Budowa
 
 Node.js bez zewnętrznych bibliotek, wbudowane SQLite, interfejs w czystym JavaScript.
