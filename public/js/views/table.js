@@ -75,7 +75,7 @@ export function renderTable({ adjustStockQuick }) {
     return `
       <tr>
         <td><strong>${escapeHtml(loc.shelfLabel)}</strong></td>
-        <td><span class="loc-chip">📍 ${escapeHtml(loc.compLabel)}</span></td>
+        <td><span class="loc-chip">${escapeHtml(loc.compLabel)}</span></td>
         <td>${(CATEGORY_META[prod.category] && CATEGORY_META[prod.category].label) || 'Inne'}</td>
         <td>
           <strong>${safeIcon(prod.icon)} ${escapeHtml(prod.name)}</strong>

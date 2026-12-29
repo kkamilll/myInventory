@@ -107,7 +107,7 @@ function adjustStockQuick(prodId, delta, type, customNote) {
   const actionWord = actualDelta < 0 ? `Sprzedano ${Math.abs(actualDelta)} szt.` : `Dodano +${actualDelta} szt.`;
   showToast(`${actionWord}: ${prod.name} (teraz: ${nextQty} szt.)`, [
     {
-      label: '✏️ Notatka',
+      label: 'Notatka',
       onClick: async () => {
         const n = await openPromptDialog({
           title: 'Notatka do operacji',
@@ -123,7 +123,7 @@ function adjustStockQuick(prodId, delta, type, customNote) {
       }
     },
     {
-      label: '↩ Cofnij',
+      label: 'Cofnij',
       onClick: () => {
         prod.qty = Math.max(0, prod.qty - actualDelta);
         store.state.movements = store.state.movements.filter(m => m.id !== mov.id);
@@ -152,7 +152,7 @@ function applyDensity(compact) {
   document.body.classList.toggle('compact-density', compact);
   const button = document.getElementById('btnDensityToggle');
   if (button) {
-    button.textContent = compact ? '⛶ Normalny' : '⛶ Kompaktowy';
+    button.textContent = compact ? 'Widok normalny' : 'Widok kompaktowy';
     button.title = compact ? 'Włącz normalny widok' : 'Włącz kompaktowy widok';
   }
 }
@@ -161,7 +161,7 @@ function applyTheme(dark) {
   document.documentElement.classList.toggle('dark', dark);
   const btn = document.getElementById('btnThemeToggle');
   if (btn) {
-    btn.textContent = dark ? '☀️' : '🌙';
+    btn.textContent = dark ? 'Jasny' : 'Ciemny';
     btn.title = dark ? 'Przełącz na jasny motyw' : 'Przełącz na ciemny motyw';
   }
 }

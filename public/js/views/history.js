@@ -2,9 +2,9 @@ import { escapeHtml, formatDateTime } from '../utils.js';
 import { store } from '../state.js';
 
 const TYPE_LABELS = {
-  sale: '🛒 Sprzedaż / wydanie',
-  delivery: '📦 Dostawa / przyjęcie',
-  inventory: '📅 Korekta inwentaryzacji'
+  sale: 'Sprzedaż / wydanie',
+  delivery: 'Dostawa / przyjęcie',
+  inventory: 'Korekta inwentaryzacji'
 };
 
 export function renderHistoryView() {

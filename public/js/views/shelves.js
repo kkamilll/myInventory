@@ -34,7 +34,8 @@ export function renderRackSelector(onChange) {
   }
 
   if (store.state.racks.length <= 1 && !store.layoutEditMode) {
-    container.innerHTML = `<span class="shelf-rack-heading">🗄️ <strong>${escapeHtml(activeRack.name)}</strong></span>`;
+    // Przy jednym regale wystarczy nazwa na samym regale
+    container.innerHTML = '';
     return;
   }
 
@@ -42,7 +43,7 @@ export function renderRackSelector(onChange) {
     const count = store.state.products.filter(p => p.rackId === r.id || r.shelves.some(s => s.id === p.shelfId)).length;
     const isAct = r.id === activeRack.id;
     return `<button class="rack-pill ${isAct ? 'active' : ''}" data-rack-id="${escapeHtml(r.id)}">
-      🗄️ ${escapeHtml(r.name)} <span class="rack-pill-count">${count}</span>
+      ${escapeHtml(r.name)} <span class="rack-pill-count">${count}</span>
     </button>`;
   }).join('');
 
@@ -114,17 +115,17 @@ export function renderVisualRack({ renderAll, adjustStockQuick }) {
   const rackUnits = rackProducts.reduce((acc, p) => acc + p.qty, 0);
 
   const deleteRackBtnHtml = (store.layoutEditMode && store.state.racks.length > 1)
-    ? `<button type="button" class="btn btn-sm btn-danger-ghost" data-action="delete-rack">🗑️ Usuń ten regał</button>`
+    ? `<button type="button" class="btn btn-sm btn-danger-ghost" data-action="delete-rack">Usuń ten regał</button>`
     : '';
 
   const shelvesHtml = rack.shelves.map((shelf, sIdx) => {
     const editControlsHtml = store.layoutEditMode ? `
       <div class="shelf-edit-controls no-print">
         <button type="button" class="comp-mini-btn" data-action="add-comp" data-shelf="${escapeHtml(shelf.id)}" title="Dodaj przegródkę na tej półce">＋ Część półki</button>
-        <button type="button" class="comp-mini-btn" data-action="rename-shelf" data-shelf="${escapeHtml(shelf.id)}" title="Zmień nazwę półki">✏️ Nazwa</button>
+        <button type="button" class="comp-mini-btn" data-action="rename-shelf" data-shelf="${escapeHtml(shelf.id)}" title="Zmień nazwę półki">Nazwa</button>
         <button type="button" class="comp-mini-btn" data-action="shelf-up" data-shelf="${escapeHtml(shelf.id)}" ${sIdx === 0 ? 'disabled' : ''} title="Przesuń półkę wyżej">↑</button>
         <button type="button" class="comp-mini-btn" data-action="shelf-down" data-shelf="${escapeHtml(shelf.id)}" ${sIdx === rack.shelves.length - 1 ? 'disabled' : ''} title="Przesuń półkę niżej">↓</button>
-        <button type="button" class="comp-mini-btn" data-action="delete-shelf" data-shelf="${escapeHtml(shelf.id)}" ${rack.shelves.length <= 1 ? 'disabled' : ''} title="Usuń półkę">🗑️</button>
+        <button type="button" class="comp-mini-btn" data-action="delete-shelf" data-shelf="${escapeHtml(shelf.id)}" ${rack.shelves.length <= 1 ? 'disabled' : ''} title="Usuń półkę">Usuń</button>
       </div>
     ` : '';
 
@@ -134,7 +135,7 @@ export function renderVisualRack({ renderAll, adjustStockQuick }) {
 
       const compEditBar = store.layoutEditMode ? `
         <div class="comp-edit-bar no-print">
-          <button type="button" class="comp-mini-btn" data-action="rename-comp" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}" title="Zmień nazwę tej części półki">✏️ Nazwa</button>
+          <button type="button" class="comp-mini-btn" data-action="rename-comp" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}" title="Zmień nazwę tej części półki">Nazwa</button>
           <button type="button" class="comp-mini-btn" data-action="width-comp" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}" title="Zmień szerokość części półki">↔ ${WIDTH_LABELS[comp.width || 'normal']}</button>
           <button type="button" class="comp-mini-btn" data-action="comp-left" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}" ${cIdx === 0 ? 'disabled' : ''}>←</button>
           <button type="button" class="comp-mini-btn" data-action="comp-right" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}" ${cIdx === shelf.compartments.length - 1 ? 'disabled' : ''}>→</button>
@@ -154,7 +155,7 @@ export function renderVisualRack({ renderAll, adjustStockQuick }) {
              data-drop-shelf="${escapeHtml(shelf.id)}"
              data-drop-comp="${escapeHtml(comp.id)}">
           <div class="compartment-top">
-            <span class="compartment-title">📍 ${escapeHtml(comp.name)}</span>
+            <span class="compartment-title">${escapeHtml(comp.name)}</span>
             <button type="button" class="comp-add-btn no-print" data-action="add-here" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}" title="Dodaj nowy towar dokładnie w tym miejscu półki">
               ＋ Towar
             </button>
@@ -186,7 +187,7 @@ export function renderVisualRack({ renderAll, adjustStockQuick }) {
   wrapper.innerHTML = `
     <div class="bookcase">
       <div class="bookcase-crown">
-        <span>🗄️ ${escapeHtml(rack.name)}</span>
+        <span>${escapeHtml(rack.name)}</span>
         <div class="bookcase-crown-right">
           <span class="bookcase-crown-meta">${metaSummary}</span>
           ${deleteRackBtnHtml}

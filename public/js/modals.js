@@ -165,7 +165,7 @@ export function openStockMoveModal(prodId) {
 
   document.getElementById('moveProdId').value = prod.id;
   document.getElementById('stockMoveTitle').textContent = `${safeIcon(prod.icon)} ${prod.name}`;
-  document.getElementById('moveProdLocation').textContent = `📍 ${loc.fullLabel} • Aktualnie: ${prod.qty} szt.`;
+  document.getElementById('moveProdLocation').textContent = `${loc.fullLabel} • Aktualnie: ${prod.qty} szt.`;
   document.getElementById('moveQtyInput').value = 1;
   document.getElementById('moveNoteInput').value = '';
 
@@ -184,7 +184,7 @@ export function openSnapshotPreviewModal(snapId) {
   previewSnapshotId = snap.id;
 
   document.getElementById('snapshotModalTitle').textContent =
-    `📅 Inwentaryzacja miesięczna: ${formatMonthHuman(snap.month)}`;
+    `Inwentaryzacja miesięczna: ${formatMonthHuman(snap.month)}`;
 
   const rowsHtml = snap.items.map(it => {
     const diffTxt = it.diff === 0 ? '0' : (it.diff > 0 ? `+${it.diff}` : `${it.diff}`);

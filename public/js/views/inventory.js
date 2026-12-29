@@ -42,7 +42,7 @@ function updateInventoryProgressUI() {
   if (diffItemsCount === 0) {
     summaryEl.innerHTML = `<span class="inv-summary-ok">✓ Brak różnic inwentaryzacyjnych (${checkedCount}/${total} odhaczonych)</span>`;
   } else {
-    summaryEl.innerHTML = `<span class="inv-summary-warn">⚠️ Wykryto różnice na ${diffItemsCount} pozycjach - zatwierdzenie zaktualizuje stan na półce</span>`;
+    summaryEl.innerHTML = `<span class="inv-summary-warn">Wykryto różnice na ${diffItemsCount} pozycjach - zatwierdzenie zaktualizuje stan na półce</span>`;
   }
 }
 
@@ -56,7 +56,7 @@ export function renderClosedMonthsArchive() {
   box.innerHTML = store.state.closedMonths.map(snap => `
     <div class="closed-month-item">
       <div class="closed-month-top">
-        <span>📅 ${escapeHtml(formatMonthHuman(snap.month))}</span>
+        <span>${escapeHtml(formatMonthHuman(snap.month))}</span>
         <span class="tab-pill">${escapeHtml(snap.totalUnits)} szt.</span>
       </div>
       <div class="muted closed-month-meta">
@@ -64,8 +64,8 @@ export function renderClosedMonthsArchive() {
         Pozycji: ${escapeHtml(snap.items.length)} • Wartość: <strong>${formatMoney(snap.totalValue)}</strong>
       </div>
       <div class="closed-month-actions">
-        <button type="button" class="btn btn-sm btn-outline" data-snap-view="${escapeHtml(snap.id)}">👁️ Podgląd</button>
-        <button type="button" class="btn btn-sm btn-excel" data-snap-xlsx="${escapeHtml(snap.id)}">📊 Excel (.xlsx)</button>
+        <button type="button" class="btn btn-sm btn-outline" data-snap-view="${escapeHtml(snap.id)}">Podgląd</button>
+        <button type="button" class="btn btn-sm btn-excel" data-snap-xlsx="${escapeHtml(snap.id)}">Excel (.xlsx)</button>
       </div>
     </div>
   `).join('');
@@ -106,7 +106,7 @@ export function renderInventoryView() {
         const compProds = shelfProds.filter(p => p.compartmentId === comp.id);
         if (compProds.length === 0) continue;
 
-        innerHtml += `<div class="inv-comp-subheader">📍 Część półki: ${escapeHtml(comp.name)}</div>`;
+        innerHtml += `<div class="inv-comp-subheader">Część półki: ${escapeHtml(comp.name)}</div>`;
 
         for (const prod of compProds) {
           const entry = draft.counts[prod.id] || { countedQty: prod.qty, checked: false, comment: '' };
@@ -152,7 +152,7 @@ export function renderInventoryView() {
       html += `
         <div class="inv-shelf-group">
           <div class="inv-shelf-header">
-            <span>🗄️ ${escapeHtml(headerTitle)}</span>
+            <span>${escapeHtml(headerTitle)}</span>
             <span>${shelfProds.length} poz.</span>
           </div>
           ${innerHtml}

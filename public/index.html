@@ -6,14 +6,14 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'" />
   <title>Magazynek - Wizualne Półki i Inwentaryzacja</title>
   <meta name="theme-color" content="#1e293b" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%97%84%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238a6240' d='M2 2h20v20h-3v-2H5v2H2z'/%3E%3Cpath fill='%23f3ebdd' d='M5 5h14v5H5zM5 13h14v4H5z'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <!-- NAGŁÓWEK -->
   <header class="topbar no-print">
     <div class="topbar-left">
-      <div class="brand-logo" aria-hidden="true">🗄️</div>
+      <svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true"><path class="logo-frame" d="M2 2h20v20h-3v-2H5v2H2z"/><path class="logo-back" d="M5 5h14v5H5zM5 13h14v4H5z"/></svg>
       <div>
         <div class="brand-title-row">
           <h1 class="brand-title">Magazynek</h1>
@@ -26,29 +26,29 @@
     </div>
 
     <div class="topbar-actions">
-      <button type="button" id="btnThemeToggle" class="btn btn-icon btn-ghost" title="Przełącz motyw jasny / ciemny" aria-label="Przełącz motyw">
-        🌙
+      <button type="button" id="btnThemeToggle" class="btn btn-ghost" title="Przełącz motyw jasny / ciemny">
+        Ciemny
       </button>
       <button type="button" id="btnAddProductTop" class="btn btn-primary" title="Dodaj nowy produkt na wybraną półkę">
-        <span>＋</span> <span class="btn-label">Nowy towar</span>
+        Nowy towar
       </button>
       <button type="button" id="btnExportExcelTop" class="btn btn-excel" title="Pobierz aktualny stan półek do pliku Microsoft Excel (.xlsx)">
-        <span>📊</span> <span class="btn-label">Excel</span>
+        Excel
       </button>
       <div class="dropdown">
         <button type="button" id="btnBackupMenu" class="btn btn-ghost" title="Kopia zapasowa, wydruk i ustawienia">
-          <span>💾</span> <span class="btn-label">Dane</span> ▾
+          Dane ▾
         </button>
         <div id="backupDropdownMenu" class="dropdown-menu hidden">
-          <button type="button" id="btnDownloadJson" class="dropdown-item">⬇️ Pobierz kopię zapasową (.json)</button>
+          <button type="button" id="btnDownloadJson" class="dropdown-item">Pobierz kopię zapasową (.json)</button>
           <label class="dropdown-item file-label">
-            ⬆️ Wczytaj kopię z pliku (.json)
+            Wczytaj kopię z pliku (.json)
             <input type="file" id="inputImportJson" accept=".json" hidden />
           </label>
           <hr class="dropdown-divider" />
-          <button type="button" id="btnPrintShelfMap" class="dropdown-item">🖨️ Drukuj mapę półek (A4)</button>
+          <button type="button" id="btnPrintShelfMap" class="dropdown-item">Drukuj mapę półek (A4)</button>
           <hr class="dropdown-divider" />
-          <button type="button" id="btnResetDemo" class="dropdown-item danger-text">🔄 Przywróć przykładowe dane</button>
+          <button type="button" id="btnResetDemo" class="dropdown-item danger-text">Przywróć przykładowe dane</button>
         </div>
       </div>
     </div>
@@ -58,16 +58,16 @@
   <section class="subbar no-print">
     <div class="nav-tabs" role="tablist">
       <button type="button" class="nav-tab active" data-tab="shelves" role="tab">
-        🗄️ Półki <span class="tab-pill" id="tabCountShelves">0</span>
+        Półki <span class="tab-pill" id="tabCountShelves">0</span>
       </button>
       <button type="button" class="nav-tab" data-tab="table" role="tab">
-        📋 Lista
+        Lista
       </button>
       <button type="button" class="nav-tab" data-tab="inventory" role="tab">
-        📅 Inwentaryzacja <span class="tab-pill highlight" id="tabBadgeInventory">Spis</span>
+        Inwentaryzacja <span class="tab-pill highlight" id="tabBadgeInventory">Spis</span>
       </button>
       <button type="button" class="nav-tab" data-tab="history" role="tab">
-        🕒 Historia
+        Historia
       </button>
     </div>
 
@@ -94,7 +94,6 @@
   <!-- WYSZUKIWARKA I FILTRY (wspólne dla półek i listy) -->
   <section id="filterBar" class="filter-bar no-print">
     <div class="search-box">
-      <span class="search-icon" aria-hidden="true">🔍</span>
       <input
         type="search"
         id="searchInput"
@@ -106,12 +105,12 @@
 
     <div class="category-pills" id="categoryFilterPills">
       <button type="button" class="cat-pill active" data-cat="all">Wszystkie</button>
-      <button type="button" class="cat-pill" data-cat="sluchawki">🎧 Słuchawki</button>
-      <button type="button" class="cat-pill" data-cat="myszki">🖱️ Myszki i klawiatury</button>
-      <button type="button" class="cat-pill" data-cat="tusze">🖨️ Tusze i tonery</button>
-      <button type="button" class="cat-pill" data-cat="kable">🔌 Kable i pamięci</button>
-      <button type="button" class="cat-pill" data-cat="inne">📦 Inne</button>
-      <button type="button" class="cat-pill warn-pill" data-cat="low">⚠️ Niski stan / 0</button>
+      <button type="button" class="cat-pill" data-cat="sluchawki">Słuchawki</button>
+      <button type="button" class="cat-pill" data-cat="myszki">Myszki i klawiatury</button>
+      <button type="button" class="cat-pill" data-cat="tusze">Tusze i tonery</button>
+      <button type="button" class="cat-pill" data-cat="kable">Kable i pamięci</button>
+      <button type="button" class="cat-pill" data-cat="inne">Inne</button>
+      <button type="button" class="cat-pill warn-pill" data-cat="low">Niski stan / 0</button>
     </div>
   </section>
 
@@ -125,10 +124,10 @@
         <div class="rack-controls-right">
           <span class="hint-text" id="dragHintText">− / + zmiana stanu • przeciągnij towar między półkami</span>
           <button type="button" id="btnDensityToggle" class="btn btn-sm btn-outline" title="Zmień gęstość widoku">
-            ⛶ Kompaktowy
+            Widok kompaktowy
           </button>
           <button type="button" id="btnToggleLayoutEdit" class="btn btn-sm btn-outline">
-            🛠️ Kreator półek
+            Kreator półek
           </button>
         </div>
       </div>
@@ -136,14 +135,14 @@
       <!-- Pasek kreatora półek -->
       <div id="layoutEditorBanner" class="layout-editor-banner hidden no-print">
         <div class="banner-info">
-          <strong>🛠️ Tryb edycji układu regału:</strong>
+          <strong>Tryb edycji układu regału:</strong>
           Dodawaj i usuwaj półki, dziel każdą półkę na części, zmieniaj ich szerokość oraz nazwy.
         </div>
         <div class="banner-actions">
           <button type="button" id="btnAddShelfTop" class="btn btn-sm btn-white">＋ Półka u góry</button>
           <button type="button" id="btnAddShelfBottom" class="btn btn-sm btn-white">＋ Półka na dole</button>
-          <button type="button" id="btnRenameRack" class="btn btn-sm btn-white">✏️ Nazwa regału</button>
-          <button type="button" id="btnAddNewRack" class="btn btn-sm btn-white">🗄️ Nowy regał</button>
+          <button type="button" id="btnRenameRack" class="btn btn-sm btn-white">Nazwa regału</button>
+          <button type="button" id="btnAddNewRack" class="btn btn-sm btn-white">Nowy regał</button>
           <button type="button" id="btnDoneLayoutEdit" class="btn btn-sm btn-primary">✓ Gotowe</button>
         </div>
       </div>
@@ -163,12 +162,12 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>📋 Zestawienie tabelaryczne</h2>
+            <h2>Zestawienie tabelaryczne</h2>
             <p class="muted">Wszystkie towary z dokładnym wskazaniem półki i części półki - kliknij nagłówek kolumny, aby posortować</p>
           </div>
           <div class="card-header-actions no-print">
             <button type="button" id="btnAddProductTable" class="btn btn-primary">＋ Dodaj towar</button>
-            <button type="button" id="btnExportExcelTable" class="btn btn-excel">📊 Pobierz Excel (.xlsx)</button>
+            <button type="button" id="btnExportExcelTable" class="btn btn-excel">Pobierz Excel (.xlsx)</button>
           </div>
         </div>
 
@@ -201,7 +200,7 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2>📅 Inwentaryzacja miesięczna (Spis z natury)</h2>
+              <h2>Inwentaryzacja miesięczna (Spis z natury)</h2>
               <p class="muted">Przejdź wzrokiem półka po półce, sprawdź ilość na półce i zatwierdź stan na koniec miesiąca.</p>
             </div>
             <div class="inventory-month-controls">
@@ -242,7 +241,7 @@
             <div id="invSummaryDiffs" class="inv-summary-diffs"></div>
             <div class="inv-footer-actions">
               <button type="button" id="btnSaveCloseMonth" class="btn btn-success btn-lg">
-                ✅ Zatwierdź inwentaryzację i pobierz Excel (.xlsx)
+                Zatwierdź inwentaryzację i pobierz Excel (.xlsx)
               </button>
             </div>
           </div>
@@ -251,7 +250,7 @@
         <aside class="card inv-archive-card">
           <div class="card-header">
             <div>
-              <h3>🗂️ Zamknięte miesiące</h3>
+              <h3>Zamknięte miesiące</h3>
               <p class="muted">Archiwum poprzednich inwentaryzacji</p>
             </div>
           </div>
@@ -265,7 +264,7 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>🕒 Historia sprzedaży, dostaw i korekt</h2>
+            <h2>Historia sprzedaży, dostaw i korekt</h2>
             <p class="muted">Każde kliknięcie + / − oraz korekta inwentaryzacyjna zapisuje się tutaj automatycznie</p>
           </div>
           <div class="card-header-actions">
@@ -275,7 +274,7 @@
               <option value="delivery">Tylko dostawy / przyjęcia (+)</option>
               <option value="inventory">Korekty inwentaryzacyjne</option>
             </select>
-            <button type="button" id="btnExportHistoryExcel" class="btn btn-excel">📊 Eksport historii (.xlsx)</button>
+            <button type="button" id="btnExportHistoryExcel" class="btn btn-excel">Eksport historii (.xlsx)</button>
           </div>
         </div>
         <div class="table-responsive">
@@ -323,11 +322,11 @@
           <div class="form-group">
             <label for="prodCategory">Kategoria</label>
             <select id="prodCategory" class="input-control">
-              <option value="sluchawki">🎧 Słuchawki</option>
-              <option value="myszki">🖱️ Myszki i klawiatury</option>
-              <option value="tusze">🖨️ Tusze i tonery</option>
-              <option value="kable">🔌 Kable, pendrive i zasilacze</option>
-              <option value="inne">📦 Inne akcesoria</option>
+              <option value="sluchawki">Słuchawki</option>
+              <option value="myszki">Myszki i klawiatury</option>
+              <option value="tusze">Tusze i tonery</option>
+              <option value="kable">Kable, pendrive i zasilacze</option>
+              <option value="inne">Inne akcesoria</option>
             </select>
           </div>
           <div class="form-group">
@@ -377,14 +376,14 @@
           <div class="form-group">
             <label>Kolor paska oznaczenia na półce</label>
             <div class="color-picker" id="colorPicker">
-              <button type="button" class="color-choice selected" data-color="slate" style="--swatch:#64748b" title="Domyślny"></button>
-              <button type="button" class="color-choice" data-color="black" style="--swatch:#1e293b" title="Czarny (Black)"></button>
-              <button type="button" class="color-choice" data-color="cyan" style="--swatch:#06b6d4" title="Niebieski / Cyan"></button>
-              <button type="button" class="color-choice" data-color="magenta" style="--swatch:#ec4899" title="Różowy / Magenta"></button>
-              <button type="button" class="color-choice" data-color="yellow" style="--swatch:#eab308" title="Żółty / Yellow"></button>
-              <button type="button" class="color-choice" data-color="green" style="--swatch:#10b981" title="Zielony"></button>
-              <button type="button" class="color-choice" data-color="purple" style="--swatch:#8b5cf6" title="Fioletowy"></button>
-              <button type="button" class="color-choice" data-color="orange" style="--swatch:#f97316" title="Pomarańczowy"></button>
+              <button type="button" class="color-choice selected" data-color="slate" style="--swatch:#7c756c" title="Domyślny"></button>
+              <button type="button" class="color-choice" data-color="black" style="--swatch:#35312d" title="Czarny (Black)"></button>
+              <button type="button" class="color-choice" data-color="cyan" style="--swatch:#4f8ea3" title="Niebieski / Cyan"></button>
+              <button type="button" class="color-choice" data-color="magenta" style="--swatch:#b4577d" title="Różowy / Magenta"></button>
+              <button type="button" class="color-choice" data-color="yellow" style="--swatch:#d0a231" title="Żółty / Yellow"></button>
+              <button type="button" class="color-choice" data-color="green" style="--swatch:#5b8a5f" title="Zielony"></button>
+              <button type="button" class="color-choice" data-color="purple" style="--swatch:#7d6799" title="Fioletowy"></button>
+              <button type="button" class="color-choice" data-color="orange" style="--swatch:#c8743a" title="Pomarańczowy"></button>
             </div>
           </div>
         </div>
@@ -395,10 +394,10 @@
         </div>
 
         <div class="modal-footer">
-          <button type="button" id="btnDeleteProduct" class="btn btn-danger-ghost hidden">🗑️ Usuń towar</button>
+          <button type="button" id="btnDeleteProduct" class="btn btn-danger-ghost hidden">Usuń towar</button>
           <div class="modal-footer-right">
             <button type="button" class="btn btn-ghost" data-close-modal="productModal">Anuluj</button>
-            <button type="submit" class="btn btn-primary">💾 Zapisz na półce</button>
+            <button type="submit" class="btn btn-primary">Zapisz na półce</button>
           </div>
         </div>
       </form>
@@ -417,8 +416,8 @@
         <p id="moveProdLocation" class="muted move-loc-badge"></p>
 
         <div class="move-type-switch">
-          <button type="button" class="move-type-btn active-sale" data-movetype="sale">🛒 Sprzedaż / Wydanie (−)</button>
-          <button type="button" class="move-type-btn" data-movetype="delivery">📦 Dostawa na półkę (+)</button>
+          <button type="button" class="move-type-btn active-sale" data-movetype="sale">Sprzedaż / Wydanie (−)</button>
+          <button type="button" class="move-type-btn" data-movetype="delivery">Dostawa na półkę (+)</button>
         </div>
 
         <div class="form-row two-cols">
@@ -457,9 +456,9 @@
       </div>
       <div class="modal-body" id="snapshotModalBody"></div>
       <div class="modal-footer">
-        <button type="button" id="btnDeleteSnapshot" class="btn btn-danger-ghost">🗑️ Usuń wpis z archiwum</button>
+        <button type="button" id="btnDeleteSnapshot" class="btn btn-danger-ghost">Usuń wpis z archiwum</button>
         <div class="modal-footer-right">
-          <button type="button" id="btnExportSnapshotExcel" class="btn btn-excel">📊 Pobierz Excel (.xlsx)</button>
+          <button type="button" id="btnExportSnapshotExcel" class="btn btn-excel">Pobierz Excel (.xlsx)</button>
           <button type="button" class="btn btn-ghost" data-close-modal="snapshotModal">Zamknij</button>
         </div>
       </div>
