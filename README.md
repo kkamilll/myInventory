@@ -35,7 +35,14 @@ Wzór: [`.env.example`](.env.example).
 
 ## Hosting
 
-Potrzebny jest serwer z Node.js i trwałym dyskiem: VPS, Render, Railway lub Fly.io. Ustaw `NODE_ENV=production`, `DATA_DIR` na trwałym dysku i `APP_PASSWORD`. Stan serwera: `GET /api/health`.
+| | Gdzie | Baza | Co trzeba zrobić |
+| --- | --- | --- | --- |
+| **Teraz** | Na komputerze | SQLite | `npm start` |
+| **Może być** | Własny serwer (VPS) | SQLite | Node.js, domena i HTTPS (Caddy) |
+| **Może być** | Render, Railway, Fly.io | SQLite | podłączyć repozytorium i płatny trwały dysk |
+| **Później** | Kilka serwerów | PostgreSQL, np. Neon lub Supabase | zmiany w kodzie zapytań do bazy |
+
+Na serwerze ustaw `NODE_ENV=production`, `DATA_DIR` na trwałym dysku i `APP_PASSWORD`. Stan serwera: `GET /api/health`.
 
 Krok po kroku (HTTPS, przeniesienie danych, kopie): [docs/hosting.md](docs/hosting.md).
 

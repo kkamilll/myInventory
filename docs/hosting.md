@@ -4,6 +4,17 @@ Aplikacja potrzebuje serwera z Node.js i trwałego dysku. GitHub Pages, Vercel i
 
 **Zawsze ustaw `APP_PASSWORD`.** Bez niego każdy, kto zna adres, może zmieniać stany.
 
+## Porównanie
+
+| | Na komputerze (teraz) | Własny serwer (VPS) | Render, Railway, Fly.io | Później: kilka serwerów |
+| --- | --- | --- | --- | --- |
+| Baza | SQLite | SQLite | SQLite na płatnym trwałym dysku | PostgreSQL, np. Neon lub Supabase |
+| Gdzie są dane | `dane/magazynek.db` | ścieżka w `DATA_DIR` | dysk podłączony do usługi | w usłudze bazodanowej |
+| HTTPS | niepotrzebny | Caddy | jest | jest |
+| Zmiany w kodzie | nie | nie | nie | tak: `src/storage.js` |
+
+SQLite to jeden plik obsługiwany przez samą aplikację, więc nie trzeba instalować ani opłacać serwera bazy. Wystarcza, dopóki aplikacja działa w jednej kopii.
+
 ## Opcja A: własny serwer (VPS)
 
 1. Wgraj projekt do `/opt/magazynek` i przygotuj katalog na dane:
