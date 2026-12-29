@@ -340,8 +340,9 @@ function renderPrintMap() {
           </tr>`));
       return `
         <table class="print-shelf">
-          <caption>${escapeHtml(shelf.name)}</caption>
-          <thead><tr><th>Miejsce</th><th>Towar</th><th class="num-col">Stan</th><th>Policzono</th></tr></thead>
+          <colgroup><col style="width:24%"><col><col style="width:12%"><col style="width:14%"></colgroup>
+          <thead><tr><th colspan="4" class="print-shelf-name">${escapeHtml(shelf.name)}</th></tr>
+            <tr><th>Miejsce</th><th>Towar</th><th class="num-col">Stan</th><th>Policzono</th></tr></thead>
           <tbody>${rows.join('') || '<tr><td colspan="4">Pusta półka</td></tr>'}</tbody>
         </table>`;
     }).join('')}

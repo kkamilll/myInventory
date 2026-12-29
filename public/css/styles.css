@@ -1732,13 +1732,6 @@ body:has(.modal-backdrop:not(.hidden)) .toast-container {
     table-layout: fixed;
     font-size: 0.85rem;
   }
-  .print-shelf caption {
-    padding: 6px 0;
-    font-size: 1rem;
-    font-weight: 700;
-    text-align: left;
-    break-after: avoid;
-  }
   .print-shelf th,
   .print-shelf td {
     padding: 6px 8px;
@@ -1746,8 +1739,10 @@ body:has(.modal-backdrop:not(.hidden)) .toast-container {
     text-align: left;
   }
   .print-shelf .num-col { text-align: right; }
-  .print-shelf th:nth-child(1) { width: 24%; }
-  .print-shelf th:nth-child(3) { width: 12%; }
-  .print-shelf th:nth-child(4) { width: 14%; }
+  /* Nazwa jest w nagłówku tabeli, więc powtarza się na każdej stronie */
+  .print-shelf .print-shelf-name { padding: 6px 0; border: 0; font-size: 1rem; }
   .print-shelf tr { break-inside: avoid; }
+  /* Nazwa regału i półki nie zostaje sama na dole strony */
+  .print-only h2 { break-after: avoid; }
+  .print-shelf tbody tr:first-child { break-before: avoid; }
 }
