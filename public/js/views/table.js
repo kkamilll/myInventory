@@ -1,5 +1,6 @@
 import {
   CATEGORY_META,
+  categoryClass,
   escapeHtml,
   formatMoney,
   pluralPl,
@@ -78,7 +79,7 @@ export function renderTable({ adjustStockQuick }) {
           <strong>${escapeHtml(loc.compLabel)}</strong>
           <div class="muted table-note">${escapeHtml(loc.shelfLabel)}</div>
         </td>
-        <td>${(CATEGORY_META[prod.category] && CATEGORY_META[prod.category].label) || 'Inne'}</td>
+        <td><span class="cat-tag ${categoryClass(prod.category)}">${(CATEGORY_META[prod.category] && CATEGORY_META[prod.category].label) || 'Inne'}</span></td>
         <td>
           <strong>${safeIcon(prod.icon)} ${escapeHtml(prod.name)}</strong>
           ${prod.sku ? `<div class="table-code">${escapeHtml(prod.sku)}</div>` : ''}

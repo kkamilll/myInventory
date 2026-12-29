@@ -1,6 +1,7 @@
 import {
   WIDTH_CYCLE,
   WIDTH_LABELS,
+  categoryClass,
   escapeHtml,
   formatMoney,
   formatMonthHuman,
@@ -70,6 +71,14 @@ function sumUnits(products) {
   return products.reduce((acc, p) => acc + p.qty, 0);
 }
 
+/** Kolor miejsca: kategoria, której leży tam najwięcej pozycji. */
+function placeClass(items) {
+  if (items.length === 0) return 'cat-empty';
+  const counts = {};
+  items.forEach(p => { counts[p.category] = (counts[p.category] || 0) + 1; });
+  return categoryClass(Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0]);
+}
+
 function renderPlanCell(shelf, comp, cIdx, activeCompId, filtering) {
   const items = store.state.products.filter(p => p.shelfId === shelf.id && p.compartmentId === comp.id);
   const found = filtering ? items.filter(matchesFilter).length : 0;
@@ -92,7 +101,7 @@ function renderPlanCell(shelf, comp, cIdx, activeCompId, filtering) {
     </div>
   ` : '';
 
-  const classes = ['plan-cell'];
+  const classes = ['plan-cell', placeClass(items)];
   if (comp.id === activeCompId) classes.push('active');
   if (filtering && found === 0) classes.push('dimmed');
 
@@ -298,7 +307,7 @@ function renderResults() {
 function renderPlace({ shelf, comp }) {
   const items = store.state.products.filter(p => p.shelfId === shelf.id && p.compartmentId === comp.id);
   return `
-    <div class="place">
+    <div class="place ${placeClass(items)}">
       <div class="place-head">
         <div>
           <h2>${escapeHtml(comp.name)}</h2>

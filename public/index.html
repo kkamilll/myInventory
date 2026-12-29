@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'" />
   <title>Magazynek - Wizualne Półki i Inwentaryzacja</title>
-  <meta name="theme-color" content="#1e293b" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%2317342b'/%3E%3Cpath d='M5 4v16M19 4v16M5 11h14M5 18h14' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M8 6h4v4H8zM13 13h4v4h-4z' fill='%23ffdf80'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%231d2027'/%3E%3Cpath d='M5 4v16M19 4v16M5 11h14M5 18h14' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M8 6h4v4H8zM13 13h4v4h-4z' fill='%23ff8a5c'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <div class="app">
-  <!-- MENU BOCZNE (na telefonie: pasek u góry i zakładki na dole) -->
-  <aside class="sidebar no-print">
+  <!-- PASEK U GÓRY (na telefonie zakładki są na dole) -->
+  <div class="topbar no-print">
     <div class="brand">
-      <svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v20M21 2v20M3 11h18M3 20h18"/><path class="logo-box" d="M6 5h5v5H6zM13 14h5v5h-5z"/></svg>
+      <svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v20M21 2v20M3 11h18M3 20h18"/><path class="logo-box" d="M6 5h5v5H6z"/><path class="logo-box second" d="M13 14h5v5h-5z"/></svg>
       <h1 class="brand-title">Magazynek</h1>
     </div>
 
@@ -25,13 +25,13 @@
       <button type="button" class="nav-tab" data-tab="history" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>Historia</button>
     </nav>
 
-    <div class="sidebar-foot">
+    <div class="topbar-end">
       <span id="saveStatusBadge" class="save-badge saving" title="Stan zapisu danych">
         <span class="dot"></span>
         <span id="saveStatusText">Ładowanie...</span>
       </span>
       <div class="dropdown">
-        <button type="button" id="btnBackupMenu" class="side-btn" title="Kopia zapasowa, wydruk i ustawienia">Dane i widok</button>
+        <button type="button" id="btnBackupMenu" class="menu-btn" title="Kopia zapasowa, wydruk i ustawienia">Dane i widok</button>
         <div id="backupDropdownMenu" class="dropdown-menu hidden">
           <button type="button" id="btnDownloadJson" class="dropdown-item">Pobierz kopię zapasową (.json)</button>
           <label class="dropdown-item file-label">
@@ -47,11 +47,11 @@
         </div>
       </div>
     </div>
-  </aside>
+  </div>
 
   <div class="page">
   <!-- PODSUMOWANIE -->
-  <header class="summary no-print">
+  <header id="summaryBar" class="summary no-print">
     <div class="kpi-strip">
       <div class="kpi"><strong id="kpiTotalUnits">0</strong><span>na półkach</span></div>
       <div class="kpi"><strong id="kpiTotalItems">0</strong><span>pozycji</span></div>
@@ -79,11 +79,11 @@
     </div>
     <div class="category-pills" id="categoryFilterPills">
       <button type="button" class="cat-pill active" data-cat="all">Wszystkie</button>
-      <button type="button" class="cat-pill" data-cat="sluchawki">Słuchawki</button>
-      <button type="button" class="cat-pill" data-cat="myszki">Myszki i klawiatury</button>
-      <button type="button" class="cat-pill" data-cat="tusze">Tusze i tonery</button>
-      <button type="button" class="cat-pill" data-cat="kable">Kable i pamięci</button>
-      <button type="button" class="cat-pill" data-cat="inne">Inne</button>
+      <button type="button" class="cat-pill cat-sluchawki" data-cat="sluchawki">Słuchawki</button>
+      <button type="button" class="cat-pill cat-myszki" data-cat="myszki">Myszki i klawiatury</button>
+      <button type="button" class="cat-pill cat-tusze" data-cat="tusze">Tusze i tonery</button>
+      <button type="button" class="cat-pill cat-kable" data-cat="kable">Kable i pamięci</button>
+      <button type="button" class="cat-pill cat-inne" data-cat="inne">Inne</button>
       <button type="button" class="cat-pill warn-pill" data-cat="low">Do domówienia</button>
     </div>
   </section>

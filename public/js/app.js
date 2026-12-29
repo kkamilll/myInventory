@@ -151,6 +151,7 @@ function switchTab(tabName) {
   });
   const showFilter = tabName === 'shelves' || tabName === 'table';
   document.getElementById('filterBar').classList.toggle('hidden', !showFilter);
+  document.getElementById('summaryBar').classList.toggle('hidden', !showFilter);
 }
 
 function applyDensity(compact) {

@@ -8,6 +8,11 @@ export const CATEGORY_META = {
   inne:      { label: 'Inne akcesoria', defaultIcon: '📦' }
 };
 
+/** Klasa z kolorem kategorii, ten sam kolor na planie, liście i filtrach. */
+export function categoryClass(category) {
+  return `cat-${Object.hasOwn(CATEGORY_META, category) ? category : 'inne'}`;
+}
+
 export const WIDTH_CYCLE = ['normal', 'wide', 'narrow'];
 
 export const WIDTH_LABELS = {
