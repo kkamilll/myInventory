@@ -191,9 +191,6 @@ function buildWorksheetXml(sheetSpec) {
       const obj = (typeof cell === 'object' && !Array.isArray(cell)) ? cell : { v: cell, s: 0 };
       const styleAttr = obj.s != null ? ` s="${obj.s}"` : '';
 
-      if (obj.f) {
-        return `<c r="${ref}"${styleAttr}><f>${escapeXml(obj.f)}</f></c>`;
-      }
       if (typeof obj.v === 'number' && Number.isFinite(obj.v)) {
         return `<c r="${ref}"${styleAttr}><v>${obj.v}</v></c>`;
       }

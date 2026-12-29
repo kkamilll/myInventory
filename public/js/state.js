@@ -2,8 +2,11 @@ import {
   STORAGE_KEY,
   LEGACY_STORAGE_KEY,
   currentYearMonth,
-  safeIcon
+  safeIcon,
+  uid
 } from './utils.js';
+
+const RETRY_DELAY_MS = 5000;
 
 export function createInitialState() {
   const rackId = 'rack_main';
@@ -265,25 +268,67 @@ export function createInitialState() {
   };
 }
 
+function listOfObjects(value) {
+  return Array.isArray(value) ? value.filter(item => item && typeof item === 'object') : [];
+}
+
+/** Każdy regał ma co najmniej jedną półkę, a półka jedną część. Reszta kodu na tym polega. */
+function normalizeRacks(rawRacks) {
+  return listOfObjects(rawRacks).map(rack => {
+    const shelves = listOfObjects(rack.shelves).map(shelf => {
+      const compartments = listOfObjects(shelf.compartments);
+      return {
+        ...shelf,
+        compartments: compartments.length > 0
+          ? compartments
+          : [{ id: uid('comp'), name: 'Cała półka', width: 'normal' }]
+      };
+    });
+    return {
+      ...rack,
+      shelves: shelves.length > 0
+        ? shelves
+        : [{ id: uid('shelf'), name: 'Półka 1', compartments: [{ id: uid('comp'), name: 'Cała półka', width: 'normal' }] }]
+    };
+  });
+}
+
+/** Towar bez istniejącej półki trafia na pierwszą, żeby nie zniknął z widoku regałów. */
+function normalizePlace(product, racks) {
+  for (const rack of racks) {
+    const shelf = rack.shelves.find(s => s.id === product.shelfId);
+    if (!shelf) continue;
+    const comp = shelf.compartments.find(c => c.id === product.compartmentId) || shelf.compartments[0];
+    return { rackId: rack.id, shelfId: shelf.id, compartmentId: comp.id };
+  }
+  const shelf = racks[0].shelves[0];
+  return { rackId: racks[0].id, shelfId: shelf.id, compartmentId: shelf.compartments[0].id };
+}
+
 export function migrateAndNormalize(data) {
   const base = createInitialState();
-  const racks = Array.isArray(data.racks) && data.racks.length > 0 ? data.racks : base.racks;
-  const products = Array.isArray(data.products)
-    ? data.products.map(product => ({
-        ...product,
-        icon: safeIcon(product.icon),
-        qty: Number.isFinite(Number(product.qty)) ? Math.max(0, Math.floor(Number(product.qty))) : 0,
-        minQty: Number.isFinite(Number(product.minQty)) ? Math.max(0, Math.floor(Number(product.minQty))) : 2
-      }))
-    : [];
+  const savedRacks = normalizeRacks(data.racks);
+  const racks = savedRacks.length > 0 ? savedRacks : base.racks;
+  const products = listOfObjects(data.products).map(product => ({
+    ...product,
+    ...normalizePlace(product, racks),
+    name: String(product.name ?? ''),
+    icon: safeIcon(product.icon),
+    qty: Number.isFinite(Number(product.qty)) ? Math.max(0, Math.floor(Number(product.qty))) : 0,
+    minQty: Number.isFinite(Number(product.minQty)) ? Math.max(0, Math.floor(Number(product.minQty))) : 2
+  }));
 
   return {
     ...base,
     ...data,
     racks,
     products,
-    movements: Array.isArray(data.movements) ? data.movements : [],
-    closedMonths: Array.isArray(data.closedMonths) ? data.closedMonths : [],
+    movements: listOfObjects(data.movements),
+    closedMonths: listOfObjects(data.closedMonths).map(snap => ({
+      ...snap,
+      month: String(snap.month ?? ''),
+      items: listOfObjects(snap.items)
+    })),
     inventoryDraft: {
       month: (data.inventoryDraft && data.inventoryDraft.month) || currentYearMonth(),
       person: (data.inventoryDraft && data.inventoryDraft.person) ?? data.defaultPerson ?? '',
@@ -315,7 +360,7 @@ export function updateSaveIndicator(mode, text) {
 
 export async function loadState() {
   try {
-    const resp = await fetch('/api/data', { cache: 'no-store' });
+    const resp = await fetch('api/data', { cache: 'no-store' });
     if (resp.ok) {
       const payload = await resp.json();
       store.serverConnected = true;
@@ -359,7 +404,7 @@ export async function persistToServerNow() {
   }
   try {
     updateSaveIndicator('saving', 'Zapisywanie...');
-    const resp = await fetch('/api/data', {
+    const resp = await fetch('api/data', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(store.state)
@@ -370,8 +415,10 @@ export async function persistToServerNow() {
       updateSaveIndicator('local', 'Błąd zapisu na serwerze');
     }
   } catch (_) {
-    store.serverConnected = false;
-    updateSaveIndicator('local', 'Tryb offline (przeglądarka)');
+    // Bez ponowienia zmiana zostałaby tylko w przeglądarce i zginęła po odświeżeniu
+    updateSaveIndicator('local', 'Brak połączenia, ponawiam...');
+    clearTimeout(store.saveTimer);
+    store.saveTimer = setTimeout(persistToServerNow, RETRY_DELAY_MS);
   }
 }
 

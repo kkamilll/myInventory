@@ -39,7 +39,7 @@ export function renderTable({ adjustStockQuick }) {
   const tbody = document.getElementById('stockTableBody');
   const tfoot = document.getElementById('stockTableFoot');
 
-  // Update sort indicators on headers
+  // Strzałki sortowania w nagłówkach
   document.querySelectorAll('#stockTable th[data-sort]').forEach(th => {
     const f = th.dataset.sort;
     th.classList.toggle('sort-active', store.tableSort.field === f);
@@ -51,7 +51,6 @@ export function renderTable({ adjustStockQuick }) {
     }
   });
 
-  // BUGFIX: getOrderedProducts() returns { prod, loc } objects, so pass `prod` to matchesFilter!
   const filtered = getOrderedProducts().filter(({ prod }) => matchesFilter(prod));
   const ordered = sortOrderedItems(filtered);
 

@@ -19,7 +19,7 @@
   --danger: #dc2626;
   --danger-hover: #b91c1c;
 
-  /* Realistic Wood & Steel Rack Palette */
+  /* Kolory drewna i metalu regału */
   --rack-frame: #334155;
   --rack-frame-edge: #1e293b;
   --rack-back: #eef2f6;
@@ -28,7 +28,7 @@
   --shelf-wood-border: #8a5625;
   --divider-wood: #cbd5e1;
 
-  /* Status surfaces */
+  /* Tła stanów */
   --card-bg: #ffffff;
   --card-low-bg: #fffbeb;
   --card-low-border: #fcd34d;
@@ -105,7 +105,7 @@ body {
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-/* ==================== TOPBAR ==================== */
+/* ==================== NAGŁÓWEK ==================== */
 .topbar {
   position: sticky;
   top: 0;
@@ -198,7 +198,7 @@ body {
   flex-wrap: wrap;
 }
 
-/* ==================== BUTTONS ==================== */
+/* ==================== PRZYCISKI ==================== */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -306,7 +306,7 @@ body {
   filter: brightness(0.95);
 }
 
-/* Dropdown */
+/* Menu rozwijane */
 .dropdown {
   position: relative;
 }
@@ -352,7 +352,7 @@ body {
   cursor: pointer;
 }
 
-/* ==================== SUBBAR: TABS & KPIS ==================== */
+/* ==================== ZAKŁADKI I PODSUMOWANIE ==================== */
 .subbar {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -452,7 +452,7 @@ body {
   color: var(--qty-low-text);
 }
 
-/* ==================== FILTER & SEARCH BAR ==================== */
+/* ==================== WYSZUKIWARKA I FILTRY ==================== */
 .filter-bar {
   max-width: 1680px;
   margin: 14px auto 0;
@@ -545,14 +545,14 @@ body {
   color: #fff;
 }
 
-/* ==================== MAIN CONTAINER ==================== */
+/* ==================== TREŚĆ ==================== */
 .main-container {
   max-width: 1680px;
   margin: 14px auto 48px;
   padding: 0 24px;
 }
 
-/* Compact density */
+/* Widok kompaktowy */
 body.compact-density {
   --radius: 9px;
 }
@@ -600,7 +600,7 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* ==================== RACK TOOLBAR & CREATOR BANNER ==================== */
+/* ==================== PASEK REGAŁU I KREATOR ==================== */
 .rack-toolbar {
   display: flex;
   align-items: center;
@@ -685,7 +685,7 @@ button:disabled {
   flex-wrap: wrap;
 }
 
-/* ==================== ILLUSTRATED SHELF RACK (REGAŁ) ==================== */
+/* ==================== REGAŁ ==================== */
 .rack-visual-wrapper {
   padding-bottom: 12px;
 }
@@ -877,7 +877,7 @@ button:disabled {
   font-style: italic;
 }
 
-/* ==================== VISUAL PRODUCT BOX ON SHELF ==================== */
+/* ==================== TOWAR NA PÓŁCE ==================== */
 .shelf-item {
   width: 178px;
   background: var(--card-bg);
@@ -1048,7 +1048,7 @@ button:disabled {
   color: var(--primary);
 }
 
-/* 3D Wooden Shelf Board */
+/* Drewniana deska półki */
 .shelf-plank {
   height: 17px;
   background: linear-gradient(180deg, var(--shelf-wood-top) 0%, var(--shelf-wood-front) 50%, var(--shelf-wood-border) 100%);
@@ -1071,7 +1071,7 @@ button:disabled {
   border-radius: 0 0 6px 6px;
 }
 
-/* ==================== CARDS & TABLES ==================== */
+/* ==================== KARTY I TABELE ==================== */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1183,7 +1183,7 @@ button:disabled {
   font-size: 0.79rem;
 }
 
-/* ==================== MONTHLY INVENTORY VIEW ==================== */
+/* ==================== INWENTARYZACJA ==================== */
 .inventory-grid {
   display: grid;
   grid-template-columns: 1fr 340px;
@@ -1409,7 +1409,7 @@ button:disabled {
   border: 1px solid var(--border);
 }
 
-/* ==================== FORMS & MODALS ==================== */
+/* ==================== FORMULARZE I OKNA ==================== */
 .input-control {
   padding: 8px 11px;
   border: 1px solid var(--border-strong);
@@ -1621,7 +1621,7 @@ button:disabled {
   font-size: 0.95rem;
 }
 
-/* ==================== TOASTS ==================== */
+/* ==================== POWIADOMIENIA ==================== */
 .toast-container {
   position: fixed;
   max-width: calc(100vw - 24px);
@@ -1666,7 +1666,7 @@ button:disabled {
   to { transform: translateY(0); opacity: 1; }
 }
 
-/* ==================== RESPONSIVE ==================== */
+/* ==================== MAŁE EKRANY ==================== */
 @media (max-width: 900px) {
   .topbar,
   .subbar,
@@ -1786,7 +1786,7 @@ button:disabled {
   }
 }
 
-/* ==================== PRINT STYLES ==================== */
+/* ==================== WYDRUK ==================== */
 .print-only { display: none; }
 
 @media print {

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
-test('createWorkbookBytes builds a valid OpenXML ZIP with Polish characters', async () => {
+test('eksport tworzy plik Excela z polskimi znakami', async () => {
   const modUrl = pathToFileURL(path.resolve(__dirname, '../public/js/xlsx-export.js')).href;
   const { createWorkbookBytes } = await import(modUrl);
 
@@ -21,7 +21,7 @@ test('createWorkbookBytes builds a valid OpenXML ZIP with Polish characters', as
   ]);
 
   assert.ok(bytes instanceof Uint8Array);
-  // ZIP local file header signature: PK\x03\x04
+  // Początek pliku ZIP: PK\x03\x04
   assert.equal(bytes[0], 0x50);
   assert.equal(bytes[1], 0x4b);
   assert.equal(bytes[2], 0x03);

@@ -125,7 +125,7 @@ function adjustStockQuick(prodId, delta, type, customNote) {
     {
       label: '↩ Cofnij',
       onClick: () => {
-        prod.qty = prevQty;
+        prod.qty = Math.max(0, prod.qty - actualDelta);
         store.state.movements = store.state.movements.filter(m => m.id !== mov.id);
         saveState();
         renderAll();
@@ -167,12 +167,12 @@ function applyTheme(dark) {
 }
 
 function bindGlobalEvents() {
-  // Navigation tabs
+  // Zakładki
   document.querySelectorAll('.nav-tab').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
-  // Search
+  // Wyszukiwarka
   const searchInput = document.getElementById('searchInput');
   const clearBtn = document.getElementById('btnClearSearch');
   searchInput.addEventListener('input', () => {
@@ -189,7 +189,7 @@ function bindGlobalEvents() {
     renderTable({ adjustStockQuick });
   });
 
-  // Keyboard shortcut "/" to focus search
+  // Skrót "/" przenosi do wyszukiwarki
   document.addEventListener('keydown', e => {
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = document.activeElement && document.activeElement.tagName;
@@ -199,7 +199,7 @@ function bindGlobalEvents() {
     searchInput.focus();
   });
 
-  // Category filter pills
+  // Filtry kategorii
   document.querySelectorAll('#categoryFilterPills .cat-pill').forEach(pill => {
     pill.addEventListener('click', () => {
       store.categoryFilter = pill.dataset.cat;
@@ -221,7 +221,7 @@ function bindGlobalEvents() {
     renderTable({ adjustStockQuick });
   });
 
-  // Layout editor toggle
+  // Kreator półek
   const toggleLayout = (force) => {
     store.layoutEditMode = typeof force === 'boolean' ? force : !store.layoutEditMode;
     document.getElementById('btnToggleLayoutEdit').classList.toggle('active', store.layoutEditMode);
@@ -247,16 +247,16 @@ function bindGlobalEvents() {
     }
   });
 
-  // Add product buttons
+  // Dodawanie towaru
   document.getElementById('btnAddProductTop').addEventListener('click', () => openProductModal(null));
   document.getElementById('btnAddProductTable').addEventListener('click', () => openProductModal(null));
 
-  // Excel exports
+  // Eksport do Excela
   document.getElementById('btnExportExcelTop').addEventListener('click', exportCurrentStockToExcel);
   document.getElementById('btnExportExcelTable').addEventListener('click', exportCurrentStockToExcel);
   document.getElementById('btnExportHistoryExcel').addEventListener('click', exportHistoryToExcel);
 
-  // Inventory actions
+  // Inwentaryzacja
   document.getElementById('invMonthInput').addEventListener('change', e => {
     store.state.inventoryDraft.month = e.target.value;
     saveState();
@@ -298,10 +298,10 @@ function bindGlobalEvents() {
   });
   document.getElementById('btnSaveCloseMonth').addEventListener('click', () => finalizeAndCloseMonth(renderAll));
 
-  // History filter
+  // Filtr historii
   document.getElementById('historyTypeFilter').addEventListener('change', renderHistoryView);
 
-  // Backup / Data dropdown
+  // Menu Dane
   const menuBtn = document.getElementById('btnBackupMenu');
   const menuEl = document.getElementById('backupDropdownMenu');
   menuBtn.addEventListener('click', e => {
@@ -328,7 +328,7 @@ function bindGlobalEvents() {
     reader.onload = async () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        if (!parsed || !Array.isArray(parsed.racks)) {
+        if (!parsed || !Array.isArray(parsed.racks) || !Array.isArray(parsed.products)) {
           showToast('To nie wygląda na prawidłowy plik kopii Magazynku.');
           return;
         }
@@ -374,7 +374,7 @@ function bindGlobalEvents() {
     showToast('Przywrócono przykładowe dane startowe');
   });
 
-  // Theme & Density toggles
+  // Motyw i gęstość widoku
   document.getElementById('btnThemeToggle').addEventListener('click', () => {
     const nextDark = !document.documentElement.classList.contains('dark');
     applyTheme(nextDark);

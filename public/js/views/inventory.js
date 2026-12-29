@@ -164,7 +164,7 @@ export function renderInventoryView() {
   container.innerHTML = html || '<p class="muted">Brak towarów na półkach.</p>';
   updateInventoryProgressUI();
 
-  // BUGFIX: Update row in-place on number input instead of full re-render (prevents focus loss & setSelectionRange error on type="number")
+  // Zmieniany jest tylko jeden wiersz, bo pełne odświeżenie zabierałoby kursor z pola
   container.querySelectorAll('[data-inv-input]').forEach(inp => {
     inp.addEventListener('input', () => {
       const pid = inp.dataset.invInput;
@@ -315,7 +315,7 @@ export async function finalizeAndCloseMonth(renderAll) {
   saveState();
   if (store.serverConnected) {
     try {
-      await fetch('/api/snapshot', {
+      await fetch('api/snapshot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ label: month, data: snapshot })

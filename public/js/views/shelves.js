@@ -71,7 +71,7 @@ function renderShelfProductCard(prod, filtering) {
   }
 
   const qtyClass = isZero ? 'zero' : (isLow ? 'low' : '');
-  const qtyText = isZero ? '0 szt. • BRAK' : `${prod.qty} szt.`;
+  const qtyText = isZero ? 'BRAK' : `${prod.qty} szt.`;
   const subline = [prod.sku, prod.price ? formatMoney(prod.price) : ''].filter(Boolean).join(' • ');
 
   return `
@@ -228,7 +228,7 @@ function attachRackInteractions(wrapper, rack, { renderAll, adjustStockQuick }) 
     });
   });
 
-  // Drag & Drop without dragleave flicker
+  // Przeciąganie towarów między półkami
   wrapper.querySelectorAll('.shelf-item').forEach(card => {
     card.addEventListener('dragstart', e => {
       draggedProductId = card.dataset.prodId;
@@ -278,7 +278,7 @@ function attachRackInteractions(wrapper, rack, { renderAll, adjustStockQuick }) 
   });
 }
 
-// ==================== LAYOUT EDITOR HANDLERS ====================
+// ==================== KREATOR PÓŁEK ====================
 export async function handleAddShelf(position, renderAll) {
   const rack = getActiveRack();
   const num = rack.shelves.length + 1;

@@ -17,7 +17,7 @@ let activeMoveType = 'sale';
 let previewSnapshotId = null;
 let dialogResolve = null;
 
-// ==================== CUSTOM PROMPT & CONFIRM DIALOG ====================
+// ==================== OKNO PYTANIA I POTWIERDZENIA ====================
 export function openConfirmDialog({ title, message, confirmLabel = 'Potwierdź', danger = false }) {
   return new Promise(resolve => {
     dialogResolve = resolve;
@@ -68,7 +68,7 @@ function closeDialog(result) {
   }
 }
 
-// ==================== PRODUCT MODAL ====================
+// ==================== OKNO TOWARU ====================
 function populateShelfSelects(selectedShelfId, selectedCompId) {
   const shelfSelect = document.getElementById('prodShelfSelect');
   const compSelect = document.getElementById('prodCompartmentSelect');
@@ -144,7 +144,7 @@ export function openProductModal(prodId, presetRackId, presetShelfId, presetComp
   setTimeout(() => document.getElementById('prodName').focus(), 30);
 }
 
-// ==================== STOCK MOVE MODAL ====================
+// ==================== OKNO RUCHU TOWARU ====================
 function syncMoveModalUI(prod) {
   document.querySelectorAll('.move-type-btn').forEach(btn => {
     const t = btn.dataset.movetype;
@@ -177,7 +177,7 @@ export function openStockMoveModal(prodId) {
   qtyInput.select();
 }
 
-// ==================== SNAPSHOT PREVIEW MODAL ====================
+// ==================== PODGLĄD ZAMKNIĘTEGO MIESIĄCA ====================
 export function openSnapshotPreviewModal(snapId) {
   const snap = store.state.closedMonths.find(s => s.id === snapId);
   if (!snap) return;
@@ -234,7 +234,7 @@ export function openSnapshotPreviewModal(snapId) {
 }
 
 export function bindModalEvents({ renderAll, adjustStockQuick, renderClosedMonthsArchive }) {
-  // Dialog form (Prompt / Confirm)
+  // Okno pytania i potwierdzenia
   document.getElementById('dialogForm').addEventListener('submit', e => {
     e.preventDefault();
     const isPrompt = !document.getElementById('dialogInputWrap').classList.contains('hidden');
@@ -250,7 +250,7 @@ export function bindModalEvents({ renderAll, adjustStockQuick, renderClosedMonth
     if (e.target.id === 'dialogModal') closeDialog(null);
   });
 
-  // Category -> default icon
+  // Kategoria podpowiada ikonkę
   document.getElementById('prodCategory').addEventListener('change', e => {
     const cat = e.target.value;
     if (CATEGORY_META[cat]) {
@@ -265,7 +265,7 @@ export function bindModalEvents({ renderAll, adjustStockQuick, renderClosedMonth
     btn.addEventListener('click', () => setModalIconAndColor(selectedModalIcon, btn.dataset.color));
   });
 
-  // Product form submit
+  // Zapis towaru
   document.getElementById('productForm').addEventListener('submit', e => {
     e.preventDefault();
     const id = document.getElementById('prodId').value;
@@ -355,7 +355,7 @@ export function bindModalEvents({ renderAll, adjustStockQuick, renderClosedMonth
     showToast(`Zapisano na półce: ${name}`);
   });
 
-  // Delete product
+  // Usuwanie towaru
   document.getElementById('btnDeleteProduct').addEventListener('click', async () => {
     const id = document.getElementById('prodId').value;
     const prod = store.state.products.find(p => p.id === id);
@@ -375,7 +375,7 @@ export function bindModalEvents({ renderAll, adjustStockQuick, renderClosedMonth
     showToast(`Usunięto towar: ${prod.name}`);
   });
 
-  // Stock move modal
+  // Dostawa i sprzedaż
   document.querySelectorAll('.move-type-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       activeMoveType = btn.dataset.movetype;
@@ -397,7 +397,7 @@ export function bindModalEvents({ renderAll, adjustStockQuick, renderClosedMonth
     adjustStockQuick(pid, signed, activeMoveType, note);
   });
 
-  // Snapshot archive modal
+  // Archiwum miesięcy
   document.getElementById('btnExportSnapshotExcel').addEventListener('click', () => {
     const snap = store.state.closedMonths.find(s => s.id === previewSnapshotId);
     if (snap) exportClosedMonthToExcel(snap);
@@ -418,7 +418,7 @@ export function bindModalEvents({ renderAll, adjustStockQuick, renderClosedMonth
     renderClosedMonthsArchive();
   });
 
-  // Close modals
+  // Zamykanie okien
   document.querySelectorAll('[data-close-modal]').forEach(btn => {
     btn.addEventListener('click', () => {
       document.getElementById(btn.dataset.closeModal).classList.add('hidden');

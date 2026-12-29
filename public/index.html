@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'" />
   <title>Magazynek - Wizualne Półki i Inwentaryzacja</title>
   <meta name="theme-color" content="#1e293b" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%97%84%EF%B8%8F%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <!-- TOP HEADER -->
+  <!-- NAGŁÓWEK -->
   <header class="topbar no-print">
     <div class="topbar-left">
       <div class="brand-logo" aria-hidden="true">🗄️</div>
@@ -54,7 +54,7 @@
     </div>
   </header>
 
-  <!-- KPI SUMMARY & NAVIGATION TABS -->
+  <!-- ZAKŁADKI I PODSUMOWANIE -->
   <section class="subbar no-print">
     <div class="nav-tabs" role="tablist">
       <button type="button" class="nav-tab active" data-tab="shelves" role="tab">
@@ -91,7 +91,7 @@
     </div>
   </section>
 
-  <!-- SEARCH & FILTER BAR (shared by Shelves & Table) -->
+  <!-- WYSZUKIWARKA I FILTRY (wspólne dla półek i listy) -->
   <section id="filterBar" class="filter-bar no-print">
     <div class="search-box">
       <span class="search-icon" aria-hidden="true">🔍</span>
@@ -115,9 +115,9 @@
     </div>
   </section>
 
-  <!-- MAIN CONTENT -->
+  <!-- TREŚĆ -->
   <main class="main-container">
-    <!-- ==================== TAB 1: VISUAL SHELVES ==================== -->
+    <!-- ==================== ZAKŁADKA 1: PÓŁKI ==================== -->
     <section id="view-shelves" class="tab-view active">
       <div class="rack-toolbar no-print">
         <div class="rack-selector-group" id="rackTabsContainer"></div>
@@ -133,7 +133,7 @@
         </div>
       </div>
 
-      <!-- Layout Editor Banner -->
+      <!-- Pasek kreatora półek -->
       <div id="layoutEditorBanner" class="layout-editor-banner hidden no-print">
         <div class="banner-info">
           <strong>🛠️ Tryb edycji układu regału:</strong>
@@ -148,17 +148,17 @@
         </div>
       </div>
 
-      <!-- PRINT HEADER -->
+      <!-- NAGŁÓWEK WYDRUKU -->
       <div class="print-only print-header">
         <h2 id="printTitle">Mapa półek i stan magazynku</h2>
         <p id="printSubtitle"></p>
       </div>
 
-      <!-- THE ILLUSTRATED BOOKCASE / RACK -->
+      <!-- WIDOK REGAŁU -->
       <div id="rackVisualWrapper" class="rack-visual-wrapper"></div>
     </section>
 
-    <!-- ==================== TAB 2: EXCEL-LIKE TABLE ==================== -->
+    <!-- ==================== ZAKŁADKA 2: LISTA ==================== -->
     <section id="view-table" class="tab-view hidden">
       <div class="card">
         <div class="card-header">
@@ -195,7 +195,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 3: MONTHLY INVENTORY ==================== -->
+    <!-- ==================== ZAKŁADKA 3: INWENTARYZACJA ==================== -->
     <section id="view-inventory" class="tab-view hidden">
       <div class="inventory-grid">
         <div class="card">
@@ -260,7 +260,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: MOVEMENT HISTORY ==================== -->
+    <!-- ==================== ZAKŁADKA 4: HISTORIA ==================== -->
     <section id="view-history" class="tab-view hidden">
       <div class="card">
         <div class="card-header">
@@ -298,7 +298,7 @@
     </section>
   </main>
 
-  <!-- ==================== MODAL: ADD / EDIT PRODUCT ==================== -->
+  <!-- ==================== OKNO: TOWAR ==================== -->
   <div id="productModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
@@ -405,7 +405,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: QUICK STOCK MOVEMENT ==================== -->
+  <!-- ==================== OKNO: RUCH TOWARU ==================== -->
   <div id="stockMoveModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
     <div class="modal-card modal-sm">
       <div class="modal-header">
@@ -448,7 +448,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: CLOSED MONTH PREVIEW ==================== -->
+  <!-- ==================== OKNO: ZAMKNIĘTY MIESIĄC ==================== -->
   <div id="snapshotModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
     <div class="modal-card modal-lg">
       <div class="modal-header">
@@ -466,7 +466,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: CUSTOM PROMPT / CONFIRM DIALOG ==================== -->
+  <!-- ==================== OKNO: PYTANIE I POTWIERDZENIE ==================== -->
   <div id="dialogModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
     <div class="modal-card modal-sm">
       <div class="modal-header">
@@ -486,9 +486,9 @@
     </div>
   </div>
 
-  <!-- TOAST NOTIFICATION -->
+  <!-- POWIADOMIENIA -->
   <div id="toastContainer" class="toast-container no-print"></div>
 
-  <script type="module" src="/js/app.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
