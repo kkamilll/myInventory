@@ -342,6 +342,7 @@ export const store = {
   serverConnected: false,
   activeTab: 'shelves',
   activeRackId: null,
+  activeCompId: null,
   layoutEditMode: false,
   searchQuery: '',
   categoryFilter: 'all',
@@ -442,6 +443,16 @@ export function getActiveRack() {
     store.activeRackId = rack ? rack.id : null;
   }
   return rack;
+}
+
+/** Miejsce wybrane na planie. Gdy go nie ma w tym regale, pierwsze z towarem. */
+export function getActivePlace() {
+  const places = getActiveRack().shelves.flatMap(shelf => shelf.compartments.map(comp => ({ shelf, comp })));
+  const place = places.find(({ comp }) => comp.id === store.activeCompId)
+    || places.find(({ comp }) => store.state.products.some(p => p.compartmentId === comp.id))
+    || places[0];
+  store.activeCompId = place.comp.id;
+  return place;
 }
 
 export function getProductLocation(prod) {

@@ -15,6 +15,6 @@
 - [ ] Przełożenie towaru na inną półkę nie trafia do historii
 - [ ] Sprzedaż większa niż stan jest po cichu obcinana do zera
 - [ ] Wyszukiwarka nie znajduje „sluchawki” wpisanych bez polskich znaków
-- [ ] Kart towarów nie da się otworzyć z klawiatury
+- [ ] Przeciąganie towarów nie działa z klawiatury, trzeba zmienić półkę w oknie towaru
 
 Hosting i baza danych: [README](README.md#hosting).

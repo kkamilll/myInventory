@@ -46,6 +46,19 @@ test('uszkodzona kopia jest naprawiana, a towar nie znika z półek', async () =
   assert.equal(getOrderedProducts().length, 2);
 });
 
+test('plan wybiera miejsce z towarem i pamięta kliknięte', async () => {
+  const { store, migrateAndNormalize, getActivePlace } = await load('state.js');
+  const compartments = [{ id: 'c1', name: 'Puste' }, { id: 'c2', name: 'Z towarem' }];
+  store.state = migrateAndNormalize({
+    racks: [{ id: 'r1', name: 'Regał', shelves: [{ id: 's1', name: 'Półka', compartments }] }],
+    products: [{ id: 'p1', name: 'Kabel', shelfId: 's1', compartmentId: 'c2', qty: 1 }]
+  });
+  store.activeCompId = 'usuniete';
+  assert.equal(getActivePlace().comp.id, 'c2');
+  store.activeCompId = 'c1';
+  assert.equal(getActivePlace().comp.id, 'c1');
+});
+
 test('escapeHtml unieszkodliwia znaczniki i cudzysłowy', async () => {
   const { escapeHtml } = await load('utils.js');
   assert.equal(escapeHtml(`<img src="x" onerror='a&b'>`), '&lt;img src=&quot;x&quot; onerror=&#39;a&amp;b&#39;&gt;');

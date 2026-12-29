@@ -8,7 +8,7 @@ import {
   showToast,
   uid
 } from './utils.js';
-import { store, saveState, getActiveRack, getProductLocation } from './state.js';
+import { store, saveState, getActivePlace, getProductLocation } from './state.js';
 import { exportClosedMonthToExcel } from './excel-reports.js';
 
 let selectedModalIcon = '🎧';
@@ -118,7 +118,7 @@ function setModalIconAndColor(icon, color) {
   });
 }
 
-export function openProductModal(prodId, presetRackId, presetShelfId, presetCompId) {
+export function openProductModal(prodId, presetShelfId, presetCompId) {
   const isEdit = Boolean(prodId);
   const prod = isEdit ? store.state.products.find(p => p.id === prodId) : null;
 
@@ -134,9 +134,9 @@ export function openProductModal(prodId, presetRackId, presetShelfId, presetComp
 
   setModalIconAndColor(prod ? prod.icon : '🎧', prod ? prod.color : 'slate');
 
-  const activeRack = getActiveRack();
-  const defShelfId = prod ? prod.shelfId : (presetShelfId || activeRack.shelves[0].id);
-  const defCompId = prod ? prod.compartmentId : (presetCompId || activeRack.shelves[0].compartments[0].id);
+  const place = getActivePlace();
+  const defShelfId = prod ? prod.shelfId : (presetShelfId || place.shelf.id);
+  const defCompId = prod ? prod.compartmentId : (presetCompId || place.comp.id);
   populateShelfSelects(defShelfId, defCompId);
 
   document.getElementById('btnDeleteProduct').classList.toggle('hidden', !isEdit);

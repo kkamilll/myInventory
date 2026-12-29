@@ -12,6 +12,8 @@ import {
   store,
   saveState,
   getActiveRack,
+  getActivePlace,
+  getOrderedProducts,
   getProductLocation,
   matchesFilter,
   hasActiveFilter
@@ -24,6 +26,8 @@ import {
 } from '../modals.js';
 
 let draggedProductId = null;
+let lastFilterKey = 'all|';
+let showResults = false;
 
 export function renderRackSelector(onChange) {
   const container = document.getElementById('rackTabsContainer');
@@ -55,46 +59,178 @@ export function renderRackSelector(onChange) {
   });
 }
 
-function renderShelfProductCard(prod, filtering) {
-  const matched = matchesFilter(prod);
-  const min = prod.minQty != null ? Number(prod.minQty) : 2;
-  const isZero = prod.qty <= 0;
-  const isLow = !isZero && prod.qty <= min;
+function isLow(prod) {
+  return prod.qty > 0 && prod.qty <= (prod.minQty != null ? Number(prod.minQty) : 2);
+}
 
-  let stateClasses = '';
-  if (isZero) stateClasses += ' out-of-stock';
-  else if (isLow) stateClasses += ' low-stock';
+function sumUnits(products) {
+  return products.reduce((acc, p) => acc + p.qty, 0);
+}
 
-  if (filtering && !matched) {
-    stateClasses += ' dimmed';
-  } else if (store.searchQuery.trim() !== '' && matched) {
-    stateClasses += ' matched-pulse';
-  }
+function renderPlanCell(shelf, comp, cIdx, activeCompId, filtering) {
+  const items = store.state.products.filter(p => p.shelfId === shelf.id && p.compartmentId === comp.id);
+  const found = filtering ? items.filter(matchesFilter).length : 0;
+  const zeroCount = items.filter(p => p.qty <= 0).length;
+  const lowCount = items.filter(isLow).length;
+  const ids = `data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}"`;
 
-  const qtyClass = isZero ? 'zero' : (isLow ? 'low' : '');
-  const status = isZero ? 'Brak' : (isLow ? 'Mało' : '');
-  const subline = [prod.sku, prod.price ? formatMoney(prod.price) : ''].filter(Boolean).join(' • ');
-  const id = escapeHtml(prod.id);
+  const notes = [
+    zeroCount ? `<span class="zero">Brak: ${zeroCount}</span>` : '',
+    lowCount ? `<span class="low">Mało: ${lowCount}</span>` : ''
+  ].join('');
+
+  const editBar = store.layoutEditMode ? `
+    <div class="comp-edit-bar">
+      <button type="button" class="comp-mini-btn" data-action="rename-comp" ${ids} title="Zmień nazwę tej części półki">Nazwa</button>
+      <button type="button" class="comp-mini-btn" data-action="width-comp" ${ids} title="Zmień szerokość części półki">↔ ${WIDTH_LABELS[comp.width || 'normal']}</button>
+      <button type="button" class="comp-mini-btn" data-action="comp-left" ${ids} ${cIdx === 0 ? 'disabled' : ''} title="Przesuń w lewo">←</button>
+      <button type="button" class="comp-mini-btn" data-action="comp-right" ${ids} ${cIdx === shelf.compartments.length - 1 ? 'disabled' : ''} title="Przesuń w prawo">→</button>
+      ${shelf.compartments.length > 1 ? `<button type="button" class="comp-mini-btn" data-action="delete-comp" ${ids}>Usuń</button>` : ''}
+    </div>
+  ` : '';
+
+  const classes = ['plan-cell'];
+  if (comp.id === activeCompId) classes.push('active');
+  if (filtering && found === 0) classes.push('dimmed');
 
   return `
-    <article class="shelf-item${stateClasses}"
-             draggable="true"
-             data-prod-id="${id}"
-             data-color="${escapeHtml(prod.color || 'slate')}"
-             title="${escapeHtml(prod.name)}${prod.notes ? ' - ' + escapeHtml(prod.notes) : ''}">
-      <div class="qty-pill ${qtyClass}" data-action="open-move" data-id="${id}" title="Kliknij, aby wpisać większą dostawę lub sprzedaż z notatką"><strong>${prod.qty}</strong> szt.</div>
-      <div class="item-icon-box" data-action="edit-prod" data-id="${id}">${safeIcon(prod.icon)}</div>
-      <div class="item-title-wrap" data-action="edit-prod" data-id="${id}">
-        <div class="item-name">${escapeHtml(prod.name)}</div>
-        <div class="item-sku">${status ? `<span class="item-status ${qtyClass}">${status}</span>` : ''}${escapeHtml(subline)}</div>
+    <div class="${classes.join(' ')}" data-width="${escapeHtml(comp.width || 'normal')}"
+         data-drop-shelf="${escapeHtml(shelf.id)}" data-drop-comp="${escapeHtml(comp.id)}">
+      <button type="button" class="plan-cell-main" data-action="select-comp" ${ids} aria-pressed="${comp.id === activeCompId}">
+        <span class="plan-cell-name">${escapeHtml(comp.name)}</span>
+        <span class="plan-cell-units">${items.length ? `<strong>${sumUnits(items)}</strong> szt.` : 'Puste'}</span>
+        <span class="plan-cell-notes">${filtering && found ? `<span class="found">Znaleziono: ${found}</span>` : notes}</span>
+      </button>
+      ${editBar}
+    </div>
+  `;
+}
+
+function renderPlan(rack, activeCompId) {
+  const filtering = hasActiveFilter();
+  const shelvesHtml = rack.shelves.map((shelf, sIdx) => {
+    const id = escapeHtml(shelf.id);
+    const editControls = store.layoutEditMode ? `
+      <div class="shelf-edit-controls">
+        <button type="button" class="comp-mini-btn" data-action="add-comp" data-shelf="${id}" title="Dodaj przegródkę na tej półce">＋ Część półki</button>
+        <button type="button" class="comp-mini-btn" data-action="rename-shelf" data-shelf="${id}" title="Zmień nazwę półki">Nazwa</button>
+        <button type="button" class="comp-mini-btn" data-action="shelf-up" data-shelf="${id}" ${sIdx === 0 ? 'disabled' : ''} title="Przesuń półkę wyżej">↑</button>
+        <button type="button" class="comp-mini-btn" data-action="shelf-down" data-shelf="${id}" ${sIdx === rack.shelves.length - 1 ? 'disabled' : ''} title="Przesuń półkę niżej">↓</button>
+        <button type="button" class="comp-mini-btn" data-action="delete-shelf" data-shelf="${id}" ${rack.shelves.length <= 1 ? 'disabled' : ''}>Usuń</button>
       </div>
-      <div class="quick-stepper no-print">
+    ` : '';
+    return `
+      <div class="plan-shelf-head">
+        <h3>${escapeHtml(shelf.name)}</h3>
+        ${editControls}
+      </div>
+      <div class="plan-shelf">
+        ${shelf.compartments.map((comp, cIdx) => renderPlanCell(shelf, comp, cIdx, activeCompId, filtering)).join('')}
+      </div>
+    `;
+  }).join('');
+
+  const rackProducts = store.state.products.filter(p => rack.shelves.some(s => s.id === p.shelfId));
+  const deleteRackBtn = store.layoutEditMode && store.state.racks.length > 1
+    ? '<button type="button" class="comp-mini-btn" data-action="delete-rack">Usuń ten regał</button>'
+    : '';
+
+  return `
+    <div class="plan">
+      <div class="plan-head">
+        <h2>${escapeHtml(rack.name)}</h2>
+        ${deleteRackBtn}
+        <span>${pluralPl(rackProducts.length, 'pozycja', 'pozycje', 'pozycji')} • ${sumUnits(rackProducts)} szt.</span>
+      </div>
+      ${shelvesHtml}
+    </div>
+  `;
+}
+
+function renderItem(prod, placeLabel) {
+  const id = escapeHtml(prod.id);
+  const level = prod.qty <= 0 ? 'zero' : (isLow(prod) ? 'low' : '');
+  const status = { zero: 'Brak', low: 'Mało' }[level];
+  const details = [prod.sku, prod.price ? formatMoney(prod.price) : ''].filter(Boolean).join(' • ');
+
+  return `
+    <article class="shelf-item" draggable="true" data-prod-id="${id}" data-color="${escapeHtml(prod.color || 'slate')}">
+      <button type="button" class="item-qty ${level}" data-action="open-move" data-id="${id}" title="Większa dostawa lub sprzedaż z notatką"><strong>${prod.qty}</strong> szt.</button>
+      <button type="button" class="item-title" data-action="edit-prod" data-id="${id}" title="Edytuj towar">
+        <span class="item-name">${safeIcon(prod.icon)} ${escapeHtml(prod.name)}</span>
+        ${placeLabel ? `<span class="item-place">${escapeHtml(placeLabel)}</span>` : ''}
+        ${status ? `<span class="item-status ${level}">${status}, minimum ${Number(prod.minQty ?? 2)} szt.</span>` : ''}
+        ${details ? `<span class="item-details">${escapeHtml(details)}</span>` : ''}
+        ${prod.notes ? `<span class="item-details">${escapeHtml(prod.notes)}</span>` : ''}
+      </button>
+      <div class="quick-stepper">
         <button type="button" class="step-btn minus" data-action="quick-minus" data-id="${id}" title="Sprzedaż / Wydanie −1 szt.">−</button>
         <button type="button" class="step-btn plus" data-action="quick-plus" data-id="${id}" title="Dostawa / Zwrot +1 szt.">＋</button>
         <button type="button" class="step-btn more" data-action="open-move" data-id="${id}" title="Więcej sztuk / notatka">±</button>
       </div>
     </article>
   `;
+}
+
+function renderResults() {
+  const found = getOrderedProducts().filter(({ prod }) => matchesFilter(prod));
+  return `
+    <div class="place">
+      <div class="place-head">
+        <div>
+          <h2>Znalezione towary</h2>
+          <p>${pluralPl(found.length, 'pozycja', 'pozycje', 'pozycji')} • ${sumUnits(found.map(f => f.prod))} szt.</p>
+        </div>
+      </div>
+      <div class="place-items">
+        ${found.map(({ prod, loc }) => renderItem(prod, `${loc.shelfLabel} • ${loc.compLabel}`)).join('')
+          || '<p class="place-empty">Nic nie pasuje do wyszukiwania lub filtra.</p>'}
+      </div>
+    </div>
+  `;
+}
+
+function renderPlace({ shelf, comp }) {
+  const items = store.state.products.filter(p => p.shelfId === shelf.id && p.compartmentId === comp.id);
+  return `
+    <div class="place">
+      <div class="place-head">
+        <div>
+          <h2>${escapeHtml(comp.name)}</h2>
+          <p>${escapeHtml(shelf.name)} • ${sumUnits(items)} szt.</p>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" data-action="add-here" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}">＋ Towar tutaj</button>
+      </div>
+      <div class="place-items">
+        ${items.map(prod => renderItem(prod)).join('')
+          || '<p class="place-empty">To miejsce jest puste. Dodaj towar albo przeciągnij go tu na planie.</p>'}
+      </div>
+    </div>
+  `;
+}
+
+/** Wydruk: wszystkie regały z pustą kolumną na policzony stan. */
+function renderPrintMap() {
+  return store.state.racks.map(rack => `
+    <h2>${escapeHtml(rack.name)}</h2>
+    ${rack.shelves.map(shelf => {
+      const rows = shelf.compartments.flatMap(comp => store.state.products
+        .filter(p => p.shelfId === shelf.id && p.compartmentId === comp.id)
+        .map(p => `
+          <tr>
+            <td>${escapeHtml(comp.name)}</td>
+            <td><strong>${escapeHtml(p.name)}</strong> ${escapeHtml(p.sku || '')}</td>
+            <td class="num-col">${p.qty} szt.</td>
+            <td></td>
+          </tr>`));
+      return `
+        <table class="print-shelf">
+          <caption>${escapeHtml(shelf.name)}</caption>
+          <thead><tr><th>Miejsce</th><th>Towar</th><th class="num-col">Stan</th><th>Policzono</th></tr></thead>
+          <tbody>${rows.join('') || '<tr><td colspan="4">Pusta półka</td></tr>'}</tbody>
+        </table>`;
+    }).join('')}
+  `).join('');
 }
 
 export function renderVisualRack({ renderAll, adjustStockQuick }) {
@@ -105,101 +241,31 @@ export function renderVisualRack({ renderAll, adjustStockQuick }) {
     return;
   }
 
-  const filtering = hasActiveFilter();
-  const rackProducts = store.state.products.filter(p => rack.shelves.some(s => s.id === p.shelfId));
-  const rackUnits = rackProducts.reduce((acc, p) => acc + p.qty, 0);
+  // Nowe wyszukiwanie pokazuje wyniki, a kliknięcie miejsca na planie wraca do jego zawartości
+  const filterKey = `${store.categoryFilter}|${store.searchQuery.trim()}`;
+  if (filterKey !== lastFilterKey) {
+    lastFilterKey = filterKey;
+    showResults = hasActiveFilter();
+  }
 
-  const deleteRackBtnHtml = (store.layoutEditMode && store.state.racks.length > 1)
-    ? `<button type="button" class="btn btn-sm btn-danger-ghost" data-action="delete-rack">Usuń ten regał</button>`
-    : '';
+  // Po odświeżeniu klawiatura ma zostać na tym samym przycisku
+  const focused = wrapper.contains(document.activeElement) ? { ...document.activeElement.dataset } : null;
 
-  const shelvesHtml = rack.shelves.map((shelf, sIdx) => {
-    const shelfProducts = rackProducts.filter(p => p.shelfId === shelf.id);
-    const shelfUnits = shelfProducts.reduce((acc, p) => acc + p.qty, 0);
-    const editControlsHtml = store.layoutEditMode ? `
-      <div class="shelf-edit-controls no-print">
-        <button type="button" class="comp-mini-btn" data-action="add-comp" data-shelf="${escapeHtml(shelf.id)}" title="Dodaj przegródkę na tej półce">＋ Część półki</button>
-        <button type="button" class="comp-mini-btn" data-action="rename-shelf" data-shelf="${escapeHtml(shelf.id)}" title="Zmień nazwę półki">Nazwa</button>
-        <button type="button" class="comp-mini-btn" data-action="shelf-up" data-shelf="${escapeHtml(shelf.id)}" ${sIdx === 0 ? 'disabled' : ''} title="Przesuń półkę wyżej">↑</button>
-        <button type="button" class="comp-mini-btn" data-action="shelf-down" data-shelf="${escapeHtml(shelf.id)}" ${sIdx === rack.shelves.length - 1 ? 'disabled' : ''} title="Przesuń półkę niżej">↓</button>
-        <button type="button" class="comp-mini-btn" data-action="delete-shelf" data-shelf="${escapeHtml(shelf.id)}" ${rack.shelves.length <= 1 ? 'disabled' : ''} title="Usuń półkę">Usuń</button>
-      </div>
-    ` : '';
-
-    const compartmentsHtml = shelf.compartments.map((comp, cIdx) => {
-      const itemsInComp = store.state.products.filter(p => p.shelfId === shelf.id && p.compartmentId === comp.id);
-      const anySearchHit = store.searchQuery.trim() !== '' && itemsInComp.some(p => matchesFilter(p));
-
-      const compEditBar = store.layoutEditMode ? `
-        <div class="comp-edit-bar no-print">
-          <button type="button" class="comp-mini-btn" data-action="rename-comp" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}" title="Zmień nazwę tej części półki">Nazwa</button>
-          <button type="button" class="comp-mini-btn" data-action="width-comp" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}" title="Zmień szerokość części półki">↔ ${WIDTH_LABELS[comp.width || 'normal']}</button>
-          <button type="button" class="comp-mini-btn" data-action="comp-left" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}" ${cIdx === 0 ? 'disabled' : ''}>←</button>
-          <button type="button" class="comp-mini-btn" data-action="comp-right" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}" ${cIdx === shelf.compartments.length - 1 ? 'disabled' : ''}>→</button>
-          ${shelf.compartments.length > 1
-            ? `<button type="button" class="comp-mini-btn" data-action="delete-comp" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}" title="Usuń przegródkę">✕</button>`
-            : ''}
-        </div>
-      ` : '';
-
-      const cardsHtml = itemsInComp.length === 0
-        ? `<div class="empty-compartment-placeholder">Puste</div>`
-        : itemsInComp.map(prod => renderShelfProductCard(prod, filtering)).join('');
-
-      return `
-        <div class="compartment ${anySearchHit ? 'search-hit' : ''}"
-             data-width="${escapeHtml(comp.width || 'normal')}"
-             data-drop-shelf="${escapeHtml(shelf.id)}"
-             data-drop-comp="${escapeHtml(comp.id)}">
-          <div class="compartment-top">
-            <span class="compartment-title">${escapeHtml(comp.name)}</span>
-            <button type="button" class="comp-add-btn no-print" data-action="add-here" data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}" title="Dodaj nowy towar dokładnie w tym miejscu półki">
-              ＋ Towar
-            </button>
-          </div>
-          ${compEditBar}
-          <div class="compartment-items">
-            ${cardsHtml}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    return `
-      <div class="shelf-level" data-shelf-id="${escapeHtml(shelf.id)}">
-        <div class="shelf-header-strip">
-          <span class="shelf-badge">${escapeHtml(shelf.name)}</span>
-          <span class="shelf-sum">${pluralPl(shelfProducts.length, 'pozycja', 'pozycje', 'pozycji')} • <strong>${shelfUnits} szt.</strong></span>
-          ${editControlsHtml}
-        </div>
-        <div class="shelf-compartments">
-          ${compartmentsHtml}
-        </div>
-        <div class="shelf-plank" aria-hidden="true"></div>
-      </div>
-    `;
-  }).join('');
-
-  const metaSummary = `${pluralPl(rack.shelves.length, 'półka', 'półki', 'półek')} • ${pluralPl(rackProducts.length, 'pozycja', 'pozycje', 'pozycji')} • ${rackUnits} szt.`;
-
+  const place = getActivePlace();
   wrapper.innerHTML = `
-    <div class="bookcase">
-      <div class="bookcase-crown">
-        <span>${escapeHtml(rack.name)}</span>
-        <div class="bookcase-crown-right">
-          <span class="bookcase-crown-meta">${metaSummary}</span>
-          ${deleteRackBtnHtml}
-        </div>
-      </div>
-      ${shelvesHtml}
+    <div class="rack-view no-print ${store.layoutEditMode ? 'editing' : ''}">
+      ${renderPlan(rack, showResults ? null : place.comp.id)}
+      ${store.layoutEditMode ? '' : (showResults ? renderResults() : renderPlace(place))}
     </div>
-    <div class="bookcase-feet" aria-hidden="true">
-      <div class="rack-foot"></div>
-      <div class="rack-foot"></div>
-    </div>
+    <div class="print-only">${renderPrintMap()}</div>
   `;
-
   attachRackInteractions(wrapper, rack, { renderAll, adjustStockQuick });
+
+  if (focused && focused.action) {
+    const same = [...wrapper.querySelectorAll(`[data-action="${focused.action}"]`)]
+      .find(el => ['id', 'shelf', 'comp'].every(key => el.dataset[key] === focused[key]));
+    if (same) same.focus({ preventScroll: true });
+  }
 }
 
 function attachRackInteractions(wrapper, rack, { renderAll, adjustStockQuick }) {
@@ -208,11 +274,18 @@ function attachRackInteractions(wrapper, rack, { renderAll, adjustStockQuick }) 
       e.stopPropagation();
       const { action, id: prodId, shelf: shelfId, comp: compId } = el.dataset;
 
-      if (action === 'quick-minus') adjustStockQuick(prodId, -1, 'sale');
+      if (action === 'select-comp') {
+        store.activeCompId = compId;
+        showResults = false;
+        renderVisualRack({ renderAll, adjustStockQuick });
+        // Na telefonie lista jest pod planem
+        const placeEl = wrapper.querySelector('.place');
+        if (placeEl && window.matchMedia('(max-width: 900px)').matches) placeEl.scrollIntoView({ block: 'start' });
+      } else if (action === 'quick-minus') adjustStockQuick(prodId, -1, 'sale');
       else if (action === 'quick-plus') adjustStockQuick(prodId, +1, 'delivery');
       else if (action === 'open-move') openStockMoveModal(prodId);
       else if (action === 'edit-prod') openProductModal(prodId);
-      else if (action === 'add-here') openProductModal(null, rack.id, shelfId, compId);
+      else if (action === 'add-here') openProductModal(null, shelfId, compId);
       else if (action === 'add-comp') await handleAddCompartment(rack, shelfId, renderAll);
       else if (action === 'rename-shelf') await handleRenameShelf(rack, shelfId, renderAll);
       else if (action === 'shelf-up') handleMoveShelf(rack, shelfId, -1, renderAll);
@@ -238,11 +311,11 @@ function attachRackInteractions(wrapper, rack, { renderAll, adjustStockQuick }) 
     card.addEventListener('dragend', () => {
       card.style.opacity = '';
       draggedProductId = null;
-      wrapper.querySelectorAll('.compartment.drag-over').forEach(c => c.classList.remove('drag-over'));
+      wrapper.querySelectorAll('.plan-cell.drag-over').forEach(c => c.classList.remove('drag-over'));
     });
   });
 
-  wrapper.querySelectorAll('.compartment').forEach(compEl => {
+  wrapper.querySelectorAll('.plan-cell').forEach(compEl => {
     compEl.addEventListener('dragover', e => {
       e.preventDefault();
       e.dataTransfer.effectAllowed = 'move';
