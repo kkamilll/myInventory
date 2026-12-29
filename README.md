@@ -2,6 +2,8 @@
 
 Aplikacja do prowadzenia małego magazynu z widokiem regałów: od razu widać, na której półce i w której przegródce leży towar.
 
+![Widok regałów](docs/screenshot.png)
+
 ## Funkcje
 
 - **Półki:** regały, półki i przegródki z kreatorem układu, przenoszenie towarów myszą
