@@ -55,7 +55,7 @@ export function renderTable({ adjustStockQuick }) {
   const ordered = sortOrderedItems(filtered);
 
   if (ordered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="10" class="empty-table-cell">Brak towarów spełniających wybrane filtry.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-table-cell">Brak towarów spełniających wybrane filtry.</td></tr>`;
     tfoot.innerHTML = '';
     return;
   }
@@ -74,16 +74,18 @@ export function renderTable({ adjustStockQuick }) {
 
     return `
       <tr>
-        <td><strong>${escapeHtml(loc.shelfLabel)}</strong></td>
-        <td><span class="loc-chip">${escapeHtml(loc.compLabel)}</span></td>
+        <td>
+          <strong>${escapeHtml(loc.compLabel)}</strong>
+          <div class="muted table-note">${escapeHtml(loc.shelfLabel)}</div>
+        </td>
         <td>${(CATEGORY_META[prod.category] && CATEGORY_META[prod.category].label) || 'Inne'}</td>
         <td>
           <strong>${safeIcon(prod.icon)} ${escapeHtml(prod.name)}</strong>
+          ${prod.sku ? `<div class="table-code">${escapeHtml(prod.sku)}</div>` : ''}
           ${prod.notes ? `<div class="muted table-note">${escapeHtml(prod.notes)}</div>` : ''}
         </td>
-        <td>${escapeHtml(prod.sku || '-')}</td>
         <td class="num-col"><span class="qty-pill ${badgeCls}">${prod.qty} szt.</span></td>
-        <td class="num-col no-print">
+        <td class="no-print">
           <div class="quick-stepper">
             <button type="button" class="step-btn minus" data-tbl-minus="${escapeHtml(prod.id)}" title="Sprzedaż -1">−</button>
             <button type="button" class="step-btn plus" data-tbl-plus="${escapeHtml(prod.id)}" title="Dostawa +1">＋</button>
@@ -101,7 +103,7 @@ export function renderTable({ adjustStockQuick }) {
 
   tfoot.innerHTML = `
     <tr class="table-summary-row">
-      <td colspan="5">PODSUMOWANIE (${pluralPl(ordered.length, 'pozycja', 'pozycje', 'pozycji')})</td>
+      <td colspan="3">PODSUMOWANIE (${pluralPl(ordered.length, 'pozycja', 'pozycje', 'pozycji')})</td>
       <td class="num-col">${sumQty} szt.</td>
       <td class="no-print"></td>
       <td class="num-col">Razem wartość:</td>

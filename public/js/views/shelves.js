@@ -42,8 +42,7 @@ export function renderRackSelector(onChange) {
   }
 
   if (store.state.racks.length <= 1 && !store.layoutEditMode) {
-    // Przy jednym regale wystarczy nazwa na samym regale
-    container.innerHTML = '';
+    container.innerHTML = `<h2 class="rack-title">${escapeHtml(activeRack.name)}</h2>`;
     return;
   }
 
@@ -103,6 +102,7 @@ function renderPlanCell(shelf, comp, cIdx, activeCompId, filtering) {
       <button type="button" class="plan-cell-main" data-action="select-comp" ${ids} aria-pressed="${comp.id === activeCompId}">
         <span class="plan-cell-name">${escapeHtml(comp.name)}</span>
         <span class="plan-cell-units">${items.length ? `<strong>${sumUnits(items)}</strong> szt.` : 'Puste'}</span>
+        <span class="plan-cell-icons" aria-hidden="true">${items.slice(0, 6).map(p => safeIcon(p.icon)).join('')}</span>
         <span class="plan-cell-notes">${filtering && found && !store.countMode ? `<span class="found">Znaleziono: ${found}</span>` : notes}</span>
       </button>
       ${editBar}
@@ -141,8 +141,9 @@ function renderCountItem(prod, placeLabel) {
   const { checked, counted } = getCount(prod);
   return `
     <article class="shelf-item count-item" data-prod-id="${id}" data-color="${escapeHtml(prod.color || 'slate')}">
+      <span class="item-icon" aria-hidden="true">${safeIcon(prod.icon)}</span>
       <div class="item-title">
-        <span class="item-name">${safeIcon(prod.icon)} ${escapeHtml(prod.name)}</span>
+        <span class="item-name">${escapeHtml(prod.name)}</span>
         ${placeLabel ? `<span class="item-place">${escapeHtml(placeLabel)}</span>` : ''}
         <span class="item-details">W programie: <strong>${prod.qty} szt.</strong>${prod.sku ? ` • ${escapeHtml(prod.sku)}` : ''}</span>
         <span class="count-status" aria-live="polite">${countStatus(prod)}</span>
@@ -237,19 +238,15 @@ function renderPlan(rack, activeCompId) {
     `;
   }).join('');
 
-  const rackProducts = store.state.products.filter(p => rack.shelves.some(s => s.id === p.shelfId));
   const deleteRackBtn = store.layoutEditMode && store.state.racks.length > 1
     ? '<button type="button" class="comp-mini-btn" data-action="delete-rack">Usuń ten regał</button>'
     : '';
 
   return `
-    <div class="plan">
-      <div class="plan-head">
-        <h2>${escapeHtml(rack.name)}</h2>
-        ${deleteRackBtn}
-        <span>${pluralPl(rackProducts.length, 'pozycja', 'pozycje', 'pozycji')} • ${sumUnits(rackProducts)} szt.</span>
-      </div>
-      ${shelvesHtml}
+    <div>
+      <div class="plan">${shelvesHtml}</div>
+      ${deleteRackBtn}
+      ${store.layoutEditMode || store.countMode ? '' : '<p class="plan-hint">Kliknij miejsce, żeby zobaczyć towary. <span class="drag-hint">Towar z listy możesz przeciągnąć na inne miejsce.</span></p>'}
     </div>
   `;
 }
@@ -263,18 +260,18 @@ function renderItem(prod, placeLabel) {
 
   return `
     <article class="shelf-item" draggable="true" data-prod-id="${id}" data-color="${escapeHtml(prod.color || 'slate')}">
-      <button type="button" class="item-qty ${level}" data-action="open-move" data-id="${id}" title="Większa dostawa lub sprzedaż z notatką"><strong>${prod.qty}</strong> szt.</button>
+      <span class="item-icon" aria-hidden="true">${safeIcon(prod.icon)}</span>
       <button type="button" class="item-title" data-action="edit-prod" data-id="${id}" title="Edytuj towar">
-        <span class="item-name">${safeIcon(prod.icon)} ${escapeHtml(prod.name)}</span>
+        <span class="item-name">${escapeHtml(prod.name)}</span>
         ${placeLabel ? `<span class="item-place">${escapeHtml(placeLabel)}</span>` : ''}
         ${status ? `<span class="item-status ${level}">${status}, minimum ${Number(prod.minQty ?? 2)} szt.</span>` : ''}
         ${details ? `<span class="item-details">${escapeHtml(details)}</span>` : ''}
         ${prod.notes ? `<span class="item-details">${escapeHtml(prod.notes)}</span>` : ''}
       </button>
-      <div class="quick-stepper">
-        <button type="button" class="step-btn minus" data-action="quick-minus" data-id="${id}" title="Sprzedaż / Wydanie −1 szt.">−</button>
-        <button type="button" class="step-btn plus" data-action="quick-plus" data-id="${id}" title="Dostawa / Zwrot +1 szt.">＋</button>
-        <button type="button" class="step-btn more" data-action="open-move" data-id="${id}" title="Więcej sztuk / notatka">±</button>
+      <div class="stepper">
+        <button type="button" class="minus" data-action="quick-minus" data-id="${id}" title="Sprzedaż / Wydanie −1 szt." aria-label="Odejmij 1 szt.">−</button>
+        <button type="button" class="item-qty ${level}" data-action="open-move" data-id="${id}" title="Większa dostawa lub sprzedaż z notatką"><strong>${prod.qty}</strong> szt.</button>
+        <button type="button" class="plus" data-action="quick-plus" data-id="${id}" title="Dostawa / Zwrot +1 szt." aria-label="Dodaj 1 szt.">+</button>
       </div>
     </article>
   `;

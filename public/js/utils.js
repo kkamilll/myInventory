@@ -109,6 +109,7 @@ export function showToast(message, actions) {
   }
 
   container.appendChild(el);
+  while (container.children.length > 3) container.firstElementChild.remove();
   setTimeout(() => {
     if (el.parentNode) el.remove();
   }, 5500);

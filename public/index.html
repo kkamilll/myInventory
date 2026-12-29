@@ -6,39 +6,32 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'" />
   <title>Magazynek - Wizualne Półki i Inwentaryzacja</title>
   <meta name="theme-color" content="#1e293b" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238a6240' d='M2 2h20v20h-3v-2H5v2H2z'/%3E%3Cpath fill='%23f3ebdd' d='M5 5h14v5H5zM5 13h14v4H5z'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%2317342b'/%3E%3Cpath d='M5 4v16M19 4v16M5 11h14M5 18h14' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M8 6h4v4H8zM13 13h4v4h-4z' fill='%23ffdf80'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <!-- NAGŁÓWEK -->
-  <header class="topbar no-print">
-    <div class="topbar-left">
-      <svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true"><path class="logo-frame" d="M2 2h20v20h-3v-2H5v2H2z"/><path class="logo-back" d="M5 5h14v5H5zM5 13h14v4H5z"/></svg>
-      <div>
-        <div class="brand-title-row">
-          <h1 class="brand-title">Magazynek</h1>
-          <span id="saveStatusBadge" class="save-badge saving" title="Stan zapisu danych">
-            <span class="dot"></span>
-            <span id="saveStatusText">Ładowanie...</span>
-          </span>
-        </div>
-      </div>
+  <div class="app">
+  <!-- MENU BOCZNE (na telefonie: pasek u góry i zakładki na dole) -->
+  <aside class="sidebar no-print">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v20M21 2v20M3 11h18M3 20h18"/><path class="logo-box" d="M6 5h5v5H6zM13 14h5v5h-5z"/></svg>
+      <h1 class="brand-title">Magazynek</h1>
     </div>
 
-    <div class="topbar-actions">
-      <button type="button" id="btnThemeToggle" class="btn btn-ghost" title="Przełącz motyw jasny / ciemny">
-        Ciemny
-      </button>
-      <button type="button" id="btnAddProductTop" class="btn btn-primary" title="Dodaj nowy produkt na wybraną półkę">
-        Nowy towar
-      </button>
-      <button type="button" id="btnExportExcelTop" class="btn btn-excel" title="Pobierz aktualny stan półek do pliku Microsoft Excel (.xlsx)">
-        Excel
-      </button>
+    <nav class="nav-tabs" role="tablist">
+      <button type="button" class="nav-tab active" data-tab="shelves" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18M20 3v18M4 9h16M4 16h16"/></svg>Półki</button>
+      <button type="button" class="nav-tab" data-tab="table" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Lista</button>
+      <button type="button" class="nav-tab" data-tab="inventory" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l2 2 3-4M12 6h8M4 14l2 2 3-4M12 14h8M12 20h8"/></svg>Inwentaryzacja</button>
+      <button type="button" class="nav-tab" data-tab="history" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>Historia</button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span id="saveStatusBadge" class="save-badge saving" title="Stan zapisu danych">
+        <span class="dot"></span>
+        <span id="saveStatusText">Ładowanie...</span>
+      </span>
       <div class="dropdown">
-        <button type="button" id="btnBackupMenu" class="btn btn-ghost" title="Kopia zapasowa, wydruk i ustawienia">
-          Dane ▾
-        </button>
+        <button type="button" id="btnBackupMenu" class="side-btn" title="Kopia zapasowa, wydruk i ustawienia">Dane i widok</button>
         <div id="backupDropdownMenu" class="dropdown-menu hidden">
           <button type="button" id="btnDownloadJson" class="dropdown-item">Pobierz kopię zapasową (.json)</button>
           <label class="dropdown-item file-label">
@@ -46,50 +39,30 @@
             <input type="file" id="inputImportJson" accept=".json" hidden />
           </label>
           <hr class="dropdown-divider" />
+          <button type="button" id="btnThemeToggle" class="dropdown-item">Ciemny motyw</button>
+          <button type="button" id="btnDensityToggle" class="dropdown-item">Widok kompaktowy</button>
           <button type="button" id="btnPrintShelfMap" class="dropdown-item">Drukuj mapę półek (A4)</button>
           <hr class="dropdown-divider" />
           <button type="button" id="btnResetDemo" class="dropdown-item danger-text">Przywróć przykładowe dane</button>
         </div>
       </div>
     </div>
-  </header>
+  </aside>
 
-  <!-- ZAKŁADKI I PODSUMOWANIE -->
-  <section class="subbar no-print">
-    <div class="nav-tabs" role="tablist">
-      <button type="button" class="nav-tab active" data-tab="shelves" role="tab">
-        Półki <span class="tab-pill" id="tabCountShelves">0</span>
-      </button>
-      <button type="button" class="nav-tab" data-tab="table" role="tab">
-        Lista
-      </button>
-      <button type="button" class="nav-tab" data-tab="inventory" role="tab">
-        Inwentaryzacja <span class="tab-pill highlight" id="tabBadgeInventory">Spis</span>
-      </button>
-      <button type="button" class="nav-tab" data-tab="history" role="tab">
-        Historia
-      </button>
-    </div>
-
+  <div class="page">
+  <!-- PODSUMOWANIE -->
+  <header class="summary no-print">
     <div class="kpi-strip">
-      <div class="kpi-chip" title="Łączna liczba sztuk wszystkich towarów na półkach">
-        <span class="kpi-label">Sztuk:</span>
-        <strong id="kpiTotalUnits">0</strong>
-      </div>
-      <div class="kpi-chip" title="Liczba różnych modeli produktów">
-        <span class="kpi-label">Pozycji:</span>
-        <strong id="kpiTotalItems">0</strong>
-      </div>
-      <div class="kpi-chip" title="Łączna szacunkowa wartość towarów na półkach">
-        <span class="kpi-label">Wartość:</span>
-        <strong id="kpiTotalValue">0,00 zł</strong>
-      </div>
-      <button type="button" id="kpiLowStockBtn" class="kpi-chip clickable" title="Kliknij, aby podświetlić kończące się produkty">
-        <span class="kpi-label">Niski stan / Brak:</span>
-        <strong id="kpiLowStock">0</strong>
-      </button>
+      <div class="kpi"><strong id="kpiTotalUnits">0</strong><span>na półkach</span></div>
+      <div class="kpi"><strong id="kpiTotalItems">0</strong><span>pozycji</span></div>
+      <div class="kpi"><strong id="kpiTotalValue">0,00 zł</strong><span>wartość</span></div>
+      <button type="button" id="kpiLowStockBtn" class="kpi" title="Pokaż kończące się towary"><strong id="kpiLowStock">0</strong><span>do domówienia</span></button>
     </div>
-  </section>
+    <div class="summary-actions">
+      <button type="button" id="btnExportExcelTop" class="btn btn-outline" title="Pobierz aktualny stan półek do pliku Excel (.xlsx)">Pobierz Excel</button>
+      <button type="button" id="btnAddProductTop" class="btn btn-primary" title="Dodaj nowy towar w wybranym miejscu">Nowy towar</button>
+    </div>
+  </header>
 
   <!-- WYSZUKIWARKA I FILTRY (wspólne dla półek i listy) -->
   <section id="filterBar" class="filter-bar no-print">
@@ -97,12 +70,13 @@
       <input
         type="search"
         id="searchInput"
-        placeholder="Szukaj towaru, modelu lub półki... (naciśnij /)"
+        title="Skrót: klawisz /"
+        aria-label="Szukaj towaru lub półki"
+        placeholder="Szukaj towaru lub półki"
         autocomplete="off"
       />
       <button type="button" id="btnClearSearch" class="clear-search hidden" title="Wyczyść wyszukiwanie">✕</button>
     </div>
-
     <div class="category-pills" id="categoryFilterPills">
       <button type="button" class="cat-pill active" data-cat="all">Wszystkie</button>
       <button type="button" class="cat-pill" data-cat="sluchawki">Słuchawki</button>
@@ -110,7 +84,7 @@
       <button type="button" class="cat-pill" data-cat="tusze">Tusze i tonery</button>
       <button type="button" class="cat-pill" data-cat="kable">Kable i pamięci</button>
       <button type="button" class="cat-pill" data-cat="inne">Inne</button>
-      <button type="button" class="cat-pill warn-pill" data-cat="low">Niski stan / 0</button>
+      <button type="button" class="cat-pill warn-pill" data-cat="low">Do domówienia</button>
     </div>
   </section>
 
@@ -122,10 +96,6 @@
         <div class="rack-selector-group" id="rackTabsContainer"></div>
 
         <div class="rack-controls-right">
-          <span class="hint-text" id="dragHintText">Kliknij miejsce na planie • towar możesz przeciągnąć na inne</span>
-          <button type="button" id="btnDensityToggle" class="btn btn-sm btn-outline" title="Zmień gęstość widoku">
-            Widok kompaktowy
-          </button>
           <button type="button" id="btnToggleCount" class="btn btn-sm btn-outline" title="Licz towar prosto na planie regału">
             Spis na regale
           </button>
@@ -165,12 +135,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>Zestawienie tabelaryczne</h2>
-            <p class="muted">Wszystkie towary z dokładnym wskazaniem półki i części półki - kliknij nagłówek kolumny, aby posortować</p>
-          </div>
-          <div class="card-header-actions no-print">
-            <button type="button" id="btnAddProductTable" class="btn btn-primary">＋ Dodaj towar</button>
-            <button type="button" id="btnExportExcelTable" class="btn btn-excel">Pobierz Excel (.xlsx)</button>
+            <h2>Lista towarów</h2>
+            <p class="muted">Kliknij nagłówek kolumny, aby posortować</p>
           </div>
         </div>
 
@@ -178,13 +144,11 @@
           <table class="data-table" id="stockTable">
             <thead>
               <tr>
-                <th class="sortable" data-sort="location">Regał / Półka <span class="sort-arrow">↑</span></th>
-                <th>Część półki</th>
+                <th class="sortable" data-sort="location">Miejsce <span class="sort-arrow">↑</span></th>
                 <th>Kategoria</th>
                 <th class="sortable" data-sort="name">Nazwa towaru <span class="sort-arrow">↕</span></th>
-                <th>Kod / Model</th>
                 <th class="num-col sortable" data-sort="qty">Stan <span class="sort-arrow">↕</span></th>
-                <th class="num-col no-print">Szybka zmiana</th>
+                <th class="no-print">Szybka zmiana</th>
                 <th class="num-col sortable" data-sort="price">Cena jedn. <span class="sort-arrow">↕</span></th>
                 <th class="num-col sortable" data-sort="value">Wartość <span class="sort-arrow">↕</span></th>
                 <th class="no-print">Akcje</th>
@@ -299,6 +263,8 @@
       </div>
     </section>
   </main>
+  </div>
+  </div>
 
   <!-- ==================== OKNO: TOWAR ==================== -->
   <div id="productModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">

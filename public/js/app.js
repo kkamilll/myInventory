@@ -48,7 +48,6 @@ function renderKpis() {
     return sum + price * (Number(p.qty) || 0);
   }, 0);
 
-  document.getElementById('tabCountShelves').textContent = totalItems;
   document.getElementById('kpiTotalUnits').textContent = `${totalUnits} szt.`;
   document.getElementById('kpiTotalItems').textContent = totalItems;
   document.getElementById('kpiTotalValue').textContent = formatMoney(totalValue);
@@ -167,7 +166,7 @@ function applyTheme(dark) {
   document.documentElement.classList.toggle('dark', dark);
   const btn = document.getElementById('btnThemeToggle');
   if (btn) {
-    btn.textContent = dark ? 'Jasny' : 'Ciemny';
+    btn.textContent = dark ? 'Jasny motyw' : 'Ciemny motyw';
     btn.title = dark ? 'Przełącz na jasny motyw' : 'Przełącz na ciemny motyw';
   }
 }
@@ -259,11 +258,9 @@ function bindGlobalEvents() {
 
   // Dodawanie towaru
   document.getElementById('btnAddProductTop').addEventListener('click', () => openProductModal(null));
-  document.getElementById('btnAddProductTable').addEventListener('click', () => openProductModal(null));
 
   // Eksport do Excela
   document.getElementById('btnExportExcelTop').addEventListener('click', exportCurrentStockToExcel);
-  document.getElementById('btnExportExcelTable').addEventListener('click', exportCurrentStockToExcel);
   document.getElementById('btnExportHistoryExcel').addEventListener('click', exportHistoryToExcel);
 
   // Inwentaryzacja
