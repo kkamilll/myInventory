@@ -7,19 +7,19 @@ const os = require('node:os');
 const path = require('node:path');
 const { validateState, createStorage } = require('../src/storage');
 
-test('validateState accepts valid inventory object', () => {
+test('validateState przyjmuje poprawne dane', () => {
   const valid = { racks: [], products: [], movements: [], closedMonths: [] };
   assert.deepEqual(validateState(valid), valid);
 });
 
-test('validateState rejects malformed payloads', () => {
+test('validateState odrzuca uszkodzone dane', () => {
   assert.throws(() => validateState(null), /Oczekiwano obiektu/);
   assert.throws(() => validateState([]), /Oczekiwano obiektu/);
   assert.throws(() => validateState({ racks: 'bad', products: [] }), /Niepoprawna struktura/);
   assert.throws(() => validateState({ racks: [], products: [], movements: 'nope' }), /Niepoprawna historia/);
 });
 
-test('SQLite storage saves, loads full relational state, and creates daily backup + snapshot', () => {
+test('baza zapisuje i odczytuje cały stan, tworzy kopię dzienną i raport', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magazynek-test-'));
   const storage = createStorage(tmpDir);
   try {
@@ -107,12 +107,12 @@ test('SQLite storage saves, loads full relational state, and creates daily backu
   }
 });
 
-test('SQLite storage auto-migrates existing legacy magazynek.json on first load', () => {
+test('stary plik magazynek.json trafia do bazy przy pierwszym odczycie', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magazynek-migrate-'));
   const legacyPayload = {
     version: 1,
     updatedAt: '2026-12-20T10:00:00.000Z',
-    defaultPerson: 'Kamil',
+    defaultPerson: 'Jan',
     racks: [{ id: 'r1', name: 'Stary regał', shelves: [] }],
     products: [{ id: 'p1', name: 'Kabel USB-C', qty: 9, minQty: 2, price: 25 }],
     movements: [],
@@ -129,6 +129,32 @@ test('SQLite storage auto-migrates existing legacy magazynek.json on first load'
     assert.equal(loaded.data.products[0].name, 'Kabel USB-C');
     assert.equal(loaded.data.products[0].qty, 9);
     assert.ok(fs.existsSync(storage.dbFile));
+  } finally {
+    storage.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('nieudany zapis nie kasuje poprzednich danych', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magazynek-rollback-'));
+  const storage = createStorage(tmpDir);
+  try {
+    storage.saveState({ racks: [], products: [{ id: 'p1', name: 'Kabel', qty: 5 }] });
+    const duplicated = [{ id: 'p2', name: 'A' }, { id: 'p2', name: 'B' }];
+    assert.throws(() => storage.saveState({ racks: [], products: duplicated }));
+    assert.deepEqual(storage.loadState().data.products.map(p => [p.id, p.qty]), [['p1', 5]]);
+  } finally {
+    storage.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('nazwa raportu nie pozwala wyjść z katalogu kopii', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magazynek-raport-'));
+  const storage = createStorage(tmpDir);
+  try {
+    const { file } = storage.saveSnapshot('../../zly', { month: '2026-12' });
+    assert.deepEqual(fs.readdirSync(storage.backupDir), [file]);
   } finally {
     storage.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });

@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { exec } = require('child_process');
 const { createStorage } = require('./storage');
+const { createLoginLimit } = require('./login-limit');
 
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
 
@@ -19,6 +20,19 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
+// 'unsafe-inline' tylko dla stylów: interfejs używa atrybutów style
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'"
+].join('; ');
+
 function sendJson(res, statusCode, payload) {
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -29,13 +43,18 @@ function sendJson(res, statusCode, payload) {
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
+    const tooLarge = () => reject(Object.assign(new Error('Dane są zbyt duże'), { status: 413 }));
+    if (Number(req.headers['content-length']) > MAX_BODY_BYTES) {
+      tooLarge();
+      return;
+    }
     const chunks = [];
     let size = 0;
     req.on('data', chunk => {
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
-        reject(Object.assign(new Error('Dane są zbyt duże'), { status: 413 }));
-        req.destroy();
+        req.pause();
+        tooLarge();
         return;
       }
       chunks.push(chunk);
@@ -54,25 +73,27 @@ function readJsonBody(req) {
 }
 
 function timingSafeEqualStr(a, b) {
-  const bufA = Buffer.from(String(a), 'utf8');
-  const bufB = Buffer.from(String(b), 'utf8');
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
+  // Skrót wyrównuje długość, więc czas odpowiedzi nie zdradza długości hasła
+  const hash = value => crypto.createHash('sha256').update(String(value), 'utf8').digest();
+  return crypto.timingSafeEqual(hash(a), hash(b));
 }
 
 function checkBasicAuth(req, password) {
-  if (!password) return true;
   const header = req.headers.authorization || '';
   if (!header.startsWith('Basic ')) return false;
-  try {
-    const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
-    const colonIdx = decoded.indexOf(':');
-    if (colonIdx === -1) return false;
-    const providedPass = decoded.slice(colonIdx + 1);
-    return timingSafeEqualStr(providedPass, password);
-  } catch (_) {
-    return false;
+  const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
+  const colonIdx = decoded.indexOf(':');
+  if (colonIdx === -1) return false;
+  return timingSafeEqualStr(decoded.slice(colonIdx + 1), password);
+}
+
+function getClientIp(req, trustProxy) {
+  if (trustProxy) {
+    // Ostatni adres dopisuje własne proxy, wcześniejsze może zmyślić klient
+    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim();
+    if (forwarded) return forwarded;
   }
+  return req.socket.remoteAddress || '';
 }
 
 function createApp(options = {}) {
@@ -83,18 +104,24 @@ function createApp(options = {}) {
   const isProduction = options.isProduction ?? (process.env.NODE_ENV === 'production');
   const host = options.host || process.env.HOST || (isProduction ? '0.0.0.0' : '127.0.0.1');
   const password = options.password !== undefined ? options.password : (process.env.APP_PASSWORD || '');
-  const storage = createStorage(dataDir);
-
+  const trustProxy = options.trustProxy ?? (process.env.TRUST_PROXY === '1');
   const isLocalOnly = host === '127.0.0.1' || host === 'localhost';
+
+  if (!isLocalOnly && !password) {
+    throw new Error(`Ustaw APP_PASSWORD. Bez hasła aplikacja nie wystartuje na adresie dostępnym z sieci (${host}).`);
+  }
+
+  const storage = createStorage(dataDir);
+  const loginLimit = createLoginLimit(options.loginLimit);
 
   function isAllowedHost(req) {
     if (!isLocalOnly) return true;
     const reqHost = String(req.headers.host || '').toLowerCase();
-    return reqHost === `localhost:${port}` || reqHost === `127.0.0.1:${port}` || reqHost.startsWith('localhost:') || reqHost.startsWith('127.0.0.1:');
+    return /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(reqHost);
   }
 
+  /** Ochrona CSRF: zapis tylko ze strony otwartej pod tym samym adresem. */
   function isTrustedWrite(req) {
-    if (!isAllowedHost(req)) return false;
     const contentType = String(req.headers['content-type'] || '');
     if (!contentType.startsWith('application/json')) return false;
 
@@ -111,11 +138,6 @@ function createApp(options = {}) {
   }
 
   async function handleApi(req, res, pathname) {
-    if (pathname === '/api/health' && req.method === 'GET') {
-      sendJson(res, 200, { ok: true, status: 'healthy', timestamp: new Date().toISOString() });
-      return;
-    }
-
     if (pathname === '/api/data' && req.method === 'GET') {
       const result = storage.loadState();
       sendJson(res, 200, result);
@@ -170,6 +192,7 @@ function createApp(options = {}) {
   const server = http.createServer((req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
     res.setHeader('Referrer-Policy', 'no-referrer');
 
     if (!isAllowedHost(req)) {
@@ -187,14 +210,26 @@ function createApp(options = {}) {
       return;
     }
 
-    // Healthcheck is always public for hosting platforms
+    // Stan serwera jest dostępny bez hasła, bo sprawdza go hosting
     if (pathname === '/api/health' && req.method === 'GET') {
       sendJson(res, 200, { ok: true, status: 'healthy' });
       return;
     }
 
-    // Optional password protection (HTTP Basic Auth)
+    const clientIp = getClientIp(req, trustProxy);
+    const waitSeconds = password ? loginLimit.secondsBlocked(clientIp) : 0;
+    if (waitSeconds > 0) {
+      res.writeHead(429, {
+        'Retry-After': String(waitSeconds),
+        'Content-Type': 'text/plain; charset=utf-8'
+      });
+      res.end('Zbyt wiele nieudanych prób logowania. Spróbuj później.');
+      return;
+    }
+
     if (password && !checkBasicAuth(req, password)) {
+      // Pierwsze wejście bez nagłówka to nie jest próba zgadywania hasła
+      if (req.headers.authorization) loginLimit.recordFailure(clientIp);
       res.writeHead(401, {
         'WWW-Authenticate': 'Basic realm="Magazynek", charset="UTF-8"',
         'Content-Type': 'text/plain; charset=utf-8'
@@ -206,9 +241,12 @@ function createApp(options = {}) {
     if (pathname.startsWith('/api/')) {
       handleApi(req, res, pathname).catch(err => {
         console.error('Błąd API:', err.message);
-        if (!res.headersSent) {
-          sendJson(res, err.status || 500, { ok: false, error: err.message });
+        if (res.headersSent) return;
+        if (err.status === 413) {
+          res.setHeader('Connection', 'close');
+          res.on('finish', () => req.destroy());
         }
+        sendJson(res, err.status || 500, { ok: false, error: err.status ? err.message : 'Błąd serwera' });
       });
       return;
     }
@@ -241,7 +279,7 @@ function createApp(options = {}) {
     storage.close();
   });
 
-  return { server, storage, config: { port, host, dataDir: storage.dataDir, isProduction } };
+  return { server, storage, config: { port, host } };
 }
 
 function openBrowser(url) {
@@ -253,8 +291,16 @@ function openBrowser(url) {
 }
 
 if (require.main === module) {
-  const { server, storage, config } = createApp();
-  storage.ensureDirs();
+  const envFile = path.resolve(__dirname, '..', '.env');
+  let app;
+  try {
+    if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
+    app = createApp();
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
+  const { server, storage, config } = app;
 
   server.on('error', err => {
     if (err.code === 'EADDRINUSE') {
@@ -281,10 +327,12 @@ if (require.main === module) {
     openBrowser(url);
   });
 
-  process.on('SIGINT', () => {
-    storage.close();
-    process.exit(0);
-  });
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => {
+      storage.close();
+      process.exit(0);
+    });
+  }
 }
 
 module.exports = { createApp };

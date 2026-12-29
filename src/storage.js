@@ -408,11 +408,8 @@ function createStorage(dataDir) {
   }
 
   return {
-    dataDir: resolvedDataDir,
     backupDir,
-    dataFile: dbFile,
     dbFile,
-    ensureDirs,
     loadState,
     saveState,
     saveSnapshot,
@@ -422,6 +419,5 @@ function createStorage(dataDir) {
 
 module.exports = {
   validateState,
-  writeFileAtomic,
   createStorage
 };

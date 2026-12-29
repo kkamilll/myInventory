@@ -1,6 +1,11 @@
 # Dane użytkownika (stany, historia, kopie zapasowe)
 dane/
 
+# Hasła i konfiguracja
+.env
+.env.*
+!.env.example
+
 # System / edytor
 node_modules/
 .DS_Store
