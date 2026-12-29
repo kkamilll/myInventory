@@ -77,4 +77,4 @@ Plany rozwoju: [TODO.md](TODO.md).
 
 ## Autor i licencja
 
-[Kamil](https://github.com/kkamilll). Projekt nie ma licencji open source: kod można oglądać, a na inne użycie potrzebna jest zgoda autora.
+[Kamil](https://github.com/kkamilll). Licencja [MIT](LICENSE).

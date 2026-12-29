@@ -1,5 +1,4 @@
 export const STORAGE_KEY = 'magazynek_state_v1';
-export const LEGACY_STORAGE_KEY = 'magazynek_ady_state_v1';
 
 export const CATEGORY_META = {
   sluchawki: { label: 'Słuchawki', defaultIcon: '🎧' },

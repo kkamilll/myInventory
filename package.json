@@ -2,6 +2,7 @@
   "name": "magazynek",
   "version": "2.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Lekki magazyn z wizualnym układem półek, inwentaryzacją miesięczną i eksportem do Excela (.xlsx). Działa lokalnie i na hostingu.",
   "scripts": {
     "start": "node src/server.js",

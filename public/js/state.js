@@ -1,6 +1,5 @@
 import {
   STORAGE_KEY,
-  LEGACY_STORAGE_KEY,
   currentYearMonth,
   safeIcon,
   uid
@@ -370,7 +369,7 @@ export async function loadState() {
         updateSaveIndicator('', 'Zapisano na serwerze');
         return;
       }
-      const fromLocal = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+      const fromLocal = localStorage.getItem(STORAGE_KEY);
       if (fromLocal) {
         try {
           store.state = migrateAndNormalize(JSON.parse(fromLocal));
@@ -383,7 +382,7 @@ export async function loadState() {
     store.serverConnected = false;
   }
 
-  const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+  const raw = localStorage.getItem(STORAGE_KEY);
   if (raw) {
     try {
       store.state = migrateAndNormalize(JSON.parse(raw));
