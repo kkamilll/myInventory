@@ -12,6 +12,7 @@ import {
   saveState,
   persistToServerNow,
   flushOnLeave,
+  refreshFromServer,
   getActiveRack,
   getProductLocation
 } from './state.js';
@@ -29,7 +30,8 @@ import {
   renderRackSelector,
   renderVisualRack,
   handleAddShelf,
-  handleAddNewRack
+  handleAddNewRack,
+  isDragging
 } from './views/shelves.js';
 import { renderTable, bindTableSorting } from './views/table.js';
 import {
@@ -38,6 +40,9 @@ import {
   finalizeAndCloseMonth
 } from './views/inventory.js';
 import { renderHistoryView } from './views/history.js';
+
+/** Co ile sprawdzać, czy inne urządzenie coś zapisało. */
+const REFRESH_INTERVAL_MS = 5000;
 
 function renderKpis() {
   const products = store.state.products;
@@ -73,6 +78,22 @@ function renderAll() {
   renderInventoryView();
   renderHistoryView();
 }
+
+/** Odświeża widok po zmianie z innego urządzenia, nie zabierając kursora z pola spisu. */
+function renderRemoteChange() {
+  const input = document.activeElement;
+  const key = input && ['count', 'invInput', 'invComment'].find(name => input.dataset[name]);
+  const selection = key === 'invComment' ? [input.selectionStart, input.selectionEnd] : null;
+  renderAll();
+  if (!key) return;
+  const same = [...document.querySelectorAll('input')].find(el => el.dataset[key] === input.dataset[key]);
+  if (!same) return;
+  same.value = input.value;
+  same.focus({ preventScroll: true });
+  if (selection) same.setSelectionRange(...selection);
+}
+
+const isBusy = () => isDragging() || Boolean(document.querySelector('.modal-backdrop:not(.hidden)'));
 
 function adjustStockQuick(prodId, delta, type, customNote) {
   const prod = store.state.products.find(p => p.id === prodId);
@@ -119,7 +140,9 @@ function adjustStockQuick(prodId, delta, type, customNote) {
           confirmLabel: 'Zapisz notatkę'
         });
         if (n !== null) {
-          mov.note = n.trim();
+          const saved = store.state.movements.find(m => m.id === mov.id);
+          if (!saved) return;
+          saved.note = n.trim();
           saveState();
           renderHistoryView();
         }
@@ -128,7 +151,10 @@ function adjustStockQuick(prodId, delta, type, customNote) {
     {
       label: 'Cofnij',
       onClick: () => {
-        prod.qty = Math.max(0, prod.qty - actualDelta);
+        // Dane mogły zostać podmienione po zmianie z innego urządzenia
+        const current = store.state.products.find(p => p.id === prodId);
+        if (!current) return;
+        current.qty = Math.max(0, current.qty - actualDelta);
         store.state.movements = store.state.movements.filter(m => m.id !== mov.id);
         saveState();
         renderAll();
@@ -415,6 +441,12 @@ async function init() {
   await loadState();
   store.activeRackId = store.state.racks[0] ? store.state.racks[0].id : null;
   renderAll();
+
+  store.onRemoteChange = renderRemoteChange;
+  store.isBusy = isBusy;
+  const refreshVisible = () => { if (!document.hidden) refreshFromServer(); };
+  setInterval(refreshVisible, REFRESH_INTERVAL_MS);
+  document.addEventListener('visibilitychange', refreshVisible);
 }
 
 document.addEventListener('DOMContentLoaded', init);

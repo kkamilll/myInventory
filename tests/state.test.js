@@ -92,7 +92,7 @@ test('pusty spis dostaje bieżący miesiąc, a rozpoczęty zachowuje swój', asy
   assert.equal(monthFor({ note: 'w toku' }), '2020-01');
 });
 
-test('zmiana niewysłana przed odświeżeniem nie ginie, ale nie nadpisuje nowszych danych', async t => {
+test('zmiana niewysłana przed odświeżeniem łączy się z nowszymi danymi, także po powtórzonym zapisie', async t => {
   const { store, createInitialState, saveState, loadState } = await load('state.js');
   const memory = new Map();
   const saved = { localStorage: globalThis.localStorage, document: globalThis.document, fetch: globalThis.fetch };
@@ -111,29 +111,51 @@ test('zmiana niewysłana przed odświeżeniem nie ginie, ale nie nadpisuje nowsz
     }
   });
   globalThis.document = { getElementById: () => null };
-  let server = { ...createInitialState(), updatedAt: '2020-01-01T00:00:00.000Z' };
+  let server = createInitialState();
+  let revision = 1;
   globalThis.fetch = async (_url, options) => {
-    if (options.method === 'POST') server = JSON.parse(options.body);
-    return { ok: true, json: async () => ({ exists: true, data: structuredClone(server) }) };
+    if (options.method === 'POST') {
+      if (options.headers['X-Revision'] !== String(revision)) {
+        return { ok: false, status: 409, json: async () => ({ exists: true, data: structuredClone(server), revision }) };
+      }
+      server = JSON.parse(options.body);
+      revision++;
+      return { ok: true, json: async () => ({ ok: true, revision }) };
+    }
+    return { ok: true, json: async () => ({ exists: true, data: structuredClone(server), revision }) };
   };
-  const sellOneAndReload = async () => {
-    store.state.products[0].qty -= 1;
+  const sell = (state, id) => {
+    state.products[0].qty -= 1;
+    state.movements.unshift({ id, at: new Date().toISOString(), productId: 'p_1', type: 'sale', delta: -1, qtyAfter: state.products[0].qty });
+  };
+  const saveWithoutSending = () => {
     saveState();
     clearTimeout(store.saveTimer);
-    await loadState();
   };
 
   await loadState();
-  await sellOneAndReload();
-  assert.equal(store.state.products[0].qty, 3);
+  sell(store.state, 'm1');
+  saveWithoutSending();
+  await loadState();
   assert.equal(server.products[0].qty, 3);
 
-  // Inne urządzenie zapisało później
-  server.products[0].qty = 10;
-  server.updatedAt = '2999-01-01T00:00:00.000Z';
-  await sellOneAndReload();
-  assert.equal(store.state.products[0].qty, 10);
-  assert.equal(server.products[0].qty, 10);
+  // Inne urządzenie sprzedało w międzyczasie
+  sell(store.state, 'm2');
+  saveWithoutSending();
+  sell(server, 'obcy');
+  revision++;
+  await loadState();
+  assert.equal(server.products[0].qty, 1);
+
+  // Zapis dotarł, ale odpowiedź zginęła: ruch nie może policzyć się drugi raz
+  sell(store.state, 'm3');
+  saveWithoutSending();
+  server = structuredClone(store.state);
+  revision++;
+  await loadState();
+  assert.equal(server.products[0].qty, 0);
+  assert.equal(server.movements.filter(m => m.id === 'm3').length, 1);
+  assert.equal(memory.has('magazynek_niezapisane'), false);
 });
 
 test('escapeHtml unieszkodliwia znaczniki i cudzysłowy', async () => {

@@ -93,6 +93,31 @@ test('API zapisuje stan i wymaga nagłówka Origin', async () => {
   }
 });
 
+test('zapis oparty na starych danych jest odrzucany', async () => {
+  const { baseUrl, cleanup } = await startTestServer();
+  try {
+    const save = (qty, revision) => fetch(`${baseUrl}/api/data`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: baseUrl, ...(revision != null && { 'X-Revision': String(revision) }) },
+      body: JSON.stringify({ racks: [], products: [{ id: 'p1', name: 'Kabel', qty }] })
+    });
+    assert.equal((await (await save(5, 0)).json()).revision, 1);
+    assert.equal((await (await save(4, 1)).json()).revision, 2);
+
+    // Drugie urządzenie nadal zna zapis 1, a stara wersja strony nie podaje go wcale
+    for (const revision of [1, null]) {
+      const res = await save(9, revision);
+      assert.equal(res.status, 409);
+      const body = await res.json();
+      assert.equal(body.revision, 2);
+      assert.equal(body.data.products[0].qty, 4);
+    }
+    assert.deepEqual(await (await fetch(`${baseUrl}/api/revision`)).json(), { exists: true, revision: 2 });
+  } finally {
+    await cleanup();
+  }
+});
+
 test('APP_PASSWORD włącza logowanie, a /api/health zostaje otwarte', async () => {
   const { baseUrl, cleanup } = await startTestServer({ password: 'sekretne-haslo' });
   try {

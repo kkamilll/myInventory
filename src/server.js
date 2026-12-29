@@ -144,6 +144,11 @@ function createApp(options = {}) {
       return;
     }
 
+    if (pathname === '/api/revision' && req.method === 'GET') {
+      sendJson(res, 200, storage.getRevision());
+      return;
+    }
+
     if ((pathname === '/api/data' || pathname === '/api/snapshot') && req.method === 'POST') {
       if (!isTrustedWrite(req)) {
         sendJson(res, 403, { ok: false, error: 'Żądanie odrzucone' });
@@ -153,6 +158,12 @@ function createApp(options = {}) {
       const payload = await readJsonBody(req);
 
       if (pathname === '/api/data') {
+        // Zapis oparty na starszych danych skasowałby zmiany z innego urządzenia
+        const current = storage.getRevision();
+        if (current.exists && req.headers['x-revision'] !== String(current.revision)) {
+          sendJson(res, 409, { ok: false, error: 'Dane zmieniły się na innym urządzeniu', ...storage.loadState() });
+          return;
+        }
         try {
           const result = storage.saveState(payload);
           sendJson(res, 200, result);

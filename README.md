@@ -14,6 +14,7 @@ Aplikacja do prowadzenia małego magazynu z widokiem regałów: od razu widać, 
 - **Lista:** sortowanie, filtry, suma sztuk i wartości
 - **Inwentaryzacja:** liczenie prosto na planie regału, różnice od razu, archiwum miesięcy
 - **Eksport do Excela:** stan, mapa półek, historia i raporty
+- **Kilka urządzeń naraz:** zmiany z komputera i telefonu łączą się same, wspólny widok odświeża się co kilka sekund
 - **Wygoda:** jasny i ciemny motyw, widok kompaktowy, wyszukiwarka (`/`), wydruk spisu półek z miejscem na policzony stan
 
 ## Uruchomienie
@@ -69,7 +70,7 @@ Node.js bez zewnętrznych bibliotek, wbudowane SQLite, interfejs w czystym JavaS
 src/server.js        serwer HTTP i logowanie
 src/login-limit.js   limit prób logowania
 src/storage.js       baza i kopie zapasowe
-public/              interfejs, eksport do Excela
+public/              interfejs, eksport do Excela, łączenie zmian z urządzeń
 tests/               testy (uruchamiane też na GitHub Actions)
 dane/                baza i kopie (poza gitem)
 ```

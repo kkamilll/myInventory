@@ -34,6 +34,10 @@ let draggedProductId = null;
 let lastFilterKey = 'all|';
 let showResults = false;
 
+export function isDragging() {
+  return draggedProductId !== null;
+}
+
 export function renderRackSelector(onChange) {
   const container = document.getElementById('rackTabsContainer');
   const activeRack = getActiveRack();
@@ -464,6 +468,8 @@ function attachRackInteractions(wrapper, rack, { renderAll, adjustStockQuick }) 
       e.preventDefault();
       compEl.classList.remove('drag-over');
       const pid = draggedProductId || e.dataTransfer.getData('text/plain');
+      // Po odświeżeniu widoku karta znika i nie zgłosi końca przeciągania
+      draggedProductId = null;
       const targetShelfId = compEl.dataset.dropShelf;
       const targetCompId = compEl.dataset.dropComp;
       if (!pid || !targetShelfId || !targetCompId) return;

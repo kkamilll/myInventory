@@ -23,7 +23,7 @@ test('baza zapisuje i odczytuje cały stan, tworzy kopię dzienną i raport', ()
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magazynek-test-'));
   const storage = createStorage(tmpDir);
   try {
-    assert.deepEqual(storage.loadState(), { exists: false, data: null });
+    assert.deepEqual(storage.loadState(), { exists: false, data: null, revision: 0 });
 
     const payload = {
       version: 1,

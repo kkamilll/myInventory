@@ -151,6 +151,12 @@ function createStorage(dataDir) {
     }
   }
 
+  /** Numer zapisu. Rośnie przy każdej zmianie, po nim widać, że ktoś zapisał w międzyczasie. */
+  function readRevision(conn) {
+    const row = conn.prepare("SELECT value FROM meta WHERE key = 'revision'").get();
+    return Number(row && row.value) || 0;
+  }
+
   function writeStateToDb(conn, state) {
     const insertMeta = conn.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
     const insertRack = conn.prepare('INSERT INTO racks (id, name, sort_order) VALUES (?, ?, ?)');
@@ -174,6 +180,7 @@ function createStorage(dataDir) {
       conn.exec('DELETE FROM compartments; DELETE FROM shelves; DELETE FROM racks; DELETE FROM products; DELETE FROM movements; DELETE FROM closed_months;');
 
       insertMeta.run('initialized', '1');
+      insertMeta.run('revision', String(readRevision(conn) + 1));
       insertMeta.run('version', String(state.version ?? 1));
       insertMeta.run('updatedAt', String(state.updatedAt || new Date().toISOString()));
       insertMeta.run('defaultPerson', String(state.defaultPerson || ''));
@@ -373,9 +380,9 @@ function createStorage(dataDir) {
     const conn = getDb();
     migrateLegacyJsonIfNeeded(conn);
     if (!hasInitializedData(conn)) {
-      return { exists: false, data: null };
+      return { exists: false, data: null, revision: 0 };
     }
-    return { exists: true, data: readStateFromDb(conn) };
+    return { exists: true, data: readStateFromDb(conn), revision: readRevision(conn) };
   }
 
   function saveState(payload) {
@@ -383,7 +390,13 @@ function createStorage(dataDir) {
     const conn = getDb();
     writeStateToDb(conn, validated);
     createDailyBackup(JSON.stringify(validated, null, 2));
-    return { ok: true, savedAt: new Date().toISOString() };
+    return { ok: true, savedAt: new Date().toISOString(), revision: readRevision(conn) };
+  }
+
+  function getRevision() {
+    const conn = getDb();
+    migrateLegacyJsonIfNeeded(conn);
+    return { exists: hasInitializedData(conn), revision: readRevision(conn) };
   }
 
   function saveSnapshot(label, snapshotData) {
@@ -412,6 +425,7 @@ function createStorage(dataDir) {
     dbFile,
     loadState,
     saveState,
+    getRevision,
     saveSnapshot,
     close
   };

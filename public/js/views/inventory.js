@@ -9,7 +9,7 @@ import {
   showToast,
   uid
 } from '../utils.js';
-import { store, saveState, setCount, getOrderedProducts } from '../state.js';
+import { store, saveState, refreshFromServer, setCount, getOrderedProducts } from '../state.js';
 import { exportClosedMonthToExcel } from '../excel-reports.js';
 import { openConfirmDialog, openSnapshotPreviewModal } from '../modals.js';
 
@@ -211,7 +211,7 @@ export function renderInventoryView() {
   });
 
   container.querySelectorAll('[data-inv-comment]').forEach(inp => {
-    inp.addEventListener('change', () => {
+    inp.addEventListener('input', () => {
       const pid = inp.dataset.invComment;
       const prod = store.state.products.find(p => p.id === pid);
       const prev = draft.counts[pid] || { countedQty: prod ? prod.qty : 0, checked: false };
@@ -224,6 +224,8 @@ export function renderInventoryView() {
 }
 
 export async function finalizeAndCloseMonth(renderAll) {
+  // Ktoś mógł właśnie coś sprzedać albo zamknąć ten spis na innym urządzeniu
+  await refreshFromServer();
   if (store.state.products.length === 0) {
     showToast('Brak produktów na półkach do zinwentaryzowania.');
     return;

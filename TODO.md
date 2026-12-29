@@ -10,7 +10,6 @@
 
 ## Do poprawy
 
-- [ ] Dwa urządzenia naraz nadpisują sobie zmiany, wygrywa ostatni zapis
 - [ ] Historia pokazuje 250 ostatnich ruchów, a powyżej 1000 usuwa najstarsze
 - [ ] Przełożenie towaru na inną półkę nie trafia do historii
 - [ ] Sprzedaż większa niż stan jest po cichu obcinana do zera

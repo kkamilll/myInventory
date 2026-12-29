@@ -4,10 +4,13 @@ import {
   safeIcon,
   uid
 } from './utils.js';
+import { mergeStates } from './merge.js';
 
 const RETRY_DELAY_MS = 5000;
 /** Czas ostatniej zmiany, której serwer jeszcze nie potwierdził. */
 const PENDING_KEY = 'magazynek_niezapisane';
+/** Dane z serwera, na których oparto niewysłane zmiany. */
+const BASE_KEY = 'magazynek_podstawa';
 
 export function createInitialState() {
   const rackId = 'rack_main';
@@ -357,7 +360,10 @@ export const store = {
   searchQuery: '',
   categoryFilter: 'all',
   tableSort: { field: 'location', dir: 'asc' },
-  saveTimer: null
+  saveTimer: null,
+  /** Ustawiane przez app.js: odświeżenie widoku i informacja, że teraz nie wolno podmienić danych. */
+  onRemoteChange: () => {},
+  isBusy: () => false
 };
 
 export function updateSaveIndicator(mode, text) {
@@ -368,16 +374,72 @@ export function updateSaveIndicator(mode, text) {
   label.textContent = text;
 }
 
-/** Zmiany z tej przeglądarki, które nie dotarły na serwer. Nowsze dane z serwera mają pierwszeństwo. */
-function readPendingState(serverData) {
-  const pendingAt = localStorage.getItem(PENDING_KEY);
-  if (!pendingAt || !(Date.parse(pendingAt) > Date.parse(serverData.updatedAt))) return null;
+/** Ostatni stan potwierdzony przez serwer. */
+let base = { revision: 0, state: {} };
+let saving = null;
+let saveAgain = false;
+
+function readJson(key) {
   try {
-    const local = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return local && Array.isArray(local.racks) && Array.isArray(local.products) ? local : null;
+    return JSON.parse(localStorage.getItem(key));
   } catch (_) {
     return null;
   }
+}
+
+function setBase(revision, state) {
+  base = { revision, state };
+  if (localStorage.getItem(PENDING_KEY)) storeBase();
+}
+
+function storeBase() {
+  try {
+    localStorage.setItem(BASE_KEY, JSON.stringify(base));
+  } catch (_) {
+    localStorage.removeItem(BASE_KEY);
+  }
+}
+
+function markPending() {
+  const first = !localStorage.getItem(PENDING_KEY);
+  localStorage.setItem(PENDING_KEY, store.state.updatedAt);
+  if (first) storeBase();
+}
+
+function clearPending() {
+  localStorage.removeItem(PENDING_KEY);
+  localStorage.removeItem(BASE_KEY);
+}
+
+/** Przyjmuje dane z serwera i dokłada do nich zmiany, których serwer jeszcze nie ma. */
+function applyRemote(payload) {
+  const remote = migrateAndNormalize(payload.data);
+  const pending = Boolean(localStorage.getItem(PENDING_KEY));
+  store.state = pending
+    ? migrateAndNormalize(mergeStates(base.state, store.state, remote))
+    : structuredClone(remote);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(store.state));
+  setBase(payload.revision, remote);
+}
+
+/** Wczytuje zmiany z tej przeglądarki, które nie dotarły na serwer. */
+function restorePending(payload) {
+  const pendingAt = localStorage.getItem(PENDING_KEY);
+  const local = pendingAt && readJson(STORAGE_KEY);
+  if (!local || !Array.isArray(local.racks) || !Array.isArray(local.products)) return false;
+
+  const savedBase = readJson(BASE_KEY);
+  if (savedBase && savedBase.state) {
+    base = savedBase;
+    store.state = migrateAndNormalize(local);
+    applyRemote(payload);
+    return true;
+  }
+  // Bez podstawy nie da się połączyć zmian, więc wygrywają nowsze dane
+  if (!(Date.parse(pendingAt) > Date.parse(payload.data.updatedAt))) return false;
+  store.state = migrateAndNormalize(local);
+  setBase(payload.revision, migrateAndNormalize(payload.data));
+  return true;
 }
 
 export async function loadState() {
@@ -387,15 +449,12 @@ export async function loadState() {
       const payload = await resp.json();
       store.serverConnected = true;
       if (payload.exists && payload.data && Array.isArray(payload.data.racks)) {
-        const pending = readPendingState(payload.data);
-        if (pending) {
-          store.state = migrateAndNormalize(pending);
+        if (restorePending(payload)) {
           await persistToServerNow();
           return;
         }
-        localStorage.removeItem(PENDING_KEY);
-        store.state = migrateAndNormalize(payload.data);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(store.state));
+        clearPending();
+        applyRemote(payload);
         updateSaveIndicator('', 'Zapisano na serwerze');
         return;
       }
@@ -424,6 +483,60 @@ export async function loadState() {
   updateSaveIndicator('local', 'Zapis w przeglądarce');
 }
 
+function postState(options = {}) {
+  return fetch('api/data', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Revision': String(base.revision) },
+    body: JSON.stringify(store.state),
+    ...options
+  });
+}
+
+function retryLater(delay) {
+  clearTimeout(store.saveTimer);
+  store.saveTimer = setTimeout(persistToServerNow, delay);
+}
+
+async function sendState() {
+  const sentAt = store.state.updatedAt;
+  const sentState = structuredClone(store.state);
+  try {
+    updateSaveIndicator('saving', 'Zapisywanie...');
+    const resp = await postState();
+    if (resp.ok) {
+      const { revision } = await resp.json();
+      // W trakcie wysyłania mogła dojść kolejna zmiana, ona nadal czeka
+      if (localStorage.getItem(PENDING_KEY) === sentAt) clearPending();
+      setBase(revision, sentState);
+      updateSaveIndicator('', 'Zapisano');
+    } else if (resp.status === 409) {
+      const payload = await resp.json();
+      // Otwarte okno ma wpisane stare wartości, więc połączenie czeka na jego zamknięcie
+      if (store.isBusy()) {
+        retryLater(1000);
+        return;
+      }
+      applyRemote(payload);
+      store.onRemoteChange();
+      saveAgain = true;
+    } else {
+      updateSaveIndicator('local', 'Błąd zapisu na serwerze');
+    }
+  } catch (_) {
+    // Bez ponowienia zmiana zostałaby tylko w przeglądarce
+    updateSaveIndicator('local', 'Brak połączenia, ponawiam...');
+    retryLater(RETRY_DELAY_MS);
+  }
+}
+
+/** Zapisy idą po kolei, bo dwa naraz wyglądałyby jak zmiany z dwóch urządzeń. */
+async function sendUntilSaved() {
+  do {
+    saveAgain = false;
+    await sendState();
+  } while (saveAgain);
+}
+
 export async function persistToServerNow() {
   store.state.updatedAt = new Date().toISOString();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store.state));
@@ -431,27 +544,32 @@ export async function persistToServerNow() {
     updateSaveIndicator('local', 'Zapisano w przeglądarce');
     return;
   }
-  const sentAt = store.state.updatedAt;
-  localStorage.setItem(PENDING_KEY, sentAt);
+  markPending();
+  if (saving) {
+    saveAgain = true;
+  } else {
+    saving = sendUntilSaved().finally(() => { saving = null; });
+  }
+  await saving;
+}
+
+/** Pobiera zmiany z innych urządzeń, jeśli jakieś są. */
+export async function refreshFromServer() {
+  const blocked = () => !store.serverConnected || saving || store.isBusy();
+  if (blocked()) return;
   try {
-    updateSaveIndicator('saving', 'Zapisywanie...');
-    const resp = await fetch('api/data', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(store.state)
-    });
-    if (resp.ok) {
-      // W trakcie wysyłania mogła dojść kolejna zmiana, ona nadal czeka
-      if (localStorage.getItem(PENDING_KEY) === sentAt) localStorage.removeItem(PENDING_KEY);
-      updateSaveIndicator('', 'Zapisano');
-    } else {
-      updateSaveIndicator('local', 'Błąd zapisu na serwerze');
-    }
+    const check = await fetch('api/revision', { cache: 'no-store' });
+    if (!check.ok || (await check.json()).revision === base.revision || blocked()) return;
+    const known = base.revision;
+    const resp = await fetch('api/data', { cache: 'no-store' });
+    if (!resp.ok) return;
+    const payload = await resp.json();
+    // W trakcie pobierania mógł zakończyć się zapis z tego urządzenia
+    if (!payload.exists || blocked() || base.revision !== known) return;
+    applyRemote(payload);
+    store.onRemoteChange();
   } catch (_) {
-    // Bez ponowienia zmiana zostałaby tylko w przeglądarce i zginęła po odświeżeniu
-    updateSaveIndicator('local', 'Brak połączenia, ponawiam...');
-    clearTimeout(store.saveTimer);
-    store.saveTimer = setTimeout(persistToServerNow, RETRY_DELAY_MS);
+    // Brak połączenia pokaże najbliższy zapis
   }
 }
 
@@ -459,7 +577,7 @@ export function saveState() {
   store.state.updatedAt = new Date().toISOString();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store.state));
   if (store.serverConnected) {
-    localStorage.setItem(PENDING_KEY, store.state.updatedAt);
+    markPending();
     updateSaveIndicator('saving', 'Zapisywanie...');
     clearTimeout(store.saveTimer);
     store.saveTimer = setTimeout(() => {
@@ -473,12 +591,7 @@ export function saveState() {
 /** Wysyła zaległą zmianę przy zamykaniu strony. Gdy się nie uda, zrobi to następne otwarcie. */
 export function flushOnLeave() {
   if (!store.serverConnected || !localStorage.getItem(PENDING_KEY)) return;
-  fetch('api/data', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(store.state),
-    keepalive: true
-  }).catch(() => {});
+  postState({ keepalive: true }).catch(() => {});
 }
 
 export function getActiveRack() {
