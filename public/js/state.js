@@ -6,6 +6,8 @@ import {
 } from './utils.js';
 
 const RETRY_DELAY_MS = 5000;
+/** Czas ostatniej zmiany, której serwer jeszcze nie potwierdził. */
+const PENDING_KEY = 'magazynek_niezapisane';
 
 export function createInitialState() {
   const rackId = 'rack_main';
@@ -304,6 +306,13 @@ function normalizePlace(product, racks) {
   return { rackId: racks[0].id, shelfId: shelf.id, compartmentId: shelf.compartments[0].id };
 }
 
+/** Rozpoczęty spis zachowuje swój miesiąc, a pusty dostaje bieżący. */
+function draftMonth(draft) {
+  const started = Boolean(draft && (draft.note
+    || Object.values(draft.counts || {}).some(entry => entry && (entry.checked || entry.comment))));
+  return (started && draft.month) || currentYearMonth();
+}
+
 export function migrateAndNormalize(data) {
   const base = createInitialState();
   const savedRacks = normalizeRacks(data.racks);
@@ -329,7 +338,7 @@ export function migrateAndNormalize(data) {
       items: listOfObjects(snap.items)
     })),
     inventoryDraft: {
-      month: (data.inventoryDraft && data.inventoryDraft.month) || currentYearMonth(),
+      month: draftMonth(data.inventoryDraft),
       person: (data.inventoryDraft && data.inventoryDraft.person) ?? data.defaultPerson ?? '',
       note: (data.inventoryDraft && data.inventoryDraft.note) || '',
       counts: (data.inventoryDraft && data.inventoryDraft.counts) || {}
@@ -359,6 +368,18 @@ export function updateSaveIndicator(mode, text) {
   label.textContent = text;
 }
 
+/** Zmiany z tej przeglądarki, które nie dotarły na serwer. Nowsze dane z serwera mają pierwszeństwo. */
+function readPendingState(serverData) {
+  const pendingAt = localStorage.getItem(PENDING_KEY);
+  if (!pendingAt || !(Date.parse(pendingAt) > Date.parse(serverData.updatedAt))) return null;
+  try {
+    const local = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return local && Array.isArray(local.racks) && Array.isArray(local.products) ? local : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 export async function loadState() {
   try {
     const resp = await fetch('api/data', { cache: 'no-store' });
@@ -366,6 +387,13 @@ export async function loadState() {
       const payload = await resp.json();
       store.serverConnected = true;
       if (payload.exists && payload.data && Array.isArray(payload.data.racks)) {
+        const pending = readPendingState(payload.data);
+        if (pending) {
+          store.state = migrateAndNormalize(pending);
+          await persistToServerNow();
+          return;
+        }
+        localStorage.removeItem(PENDING_KEY);
         store.state = migrateAndNormalize(payload.data);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(store.state));
         updateSaveIndicator('', 'Zapisano na serwerze');
@@ -403,6 +431,8 @@ export async function persistToServerNow() {
     updateSaveIndicator('local', 'Zapisano w przeglądarce');
     return;
   }
+  const sentAt = store.state.updatedAt;
+  localStorage.setItem(PENDING_KEY, sentAt);
   try {
     updateSaveIndicator('saving', 'Zapisywanie...');
     const resp = await fetch('api/data', {
@@ -411,6 +441,8 @@ export async function persistToServerNow() {
       body: JSON.stringify(store.state)
     });
     if (resp.ok) {
+      // W trakcie wysyłania mogła dojść kolejna zmiana, ona nadal czeka
+      if (localStorage.getItem(PENDING_KEY) === sentAt) localStorage.removeItem(PENDING_KEY);
       updateSaveIndicator('', 'Zapisano');
     } else {
       updateSaveIndicator('local', 'Błąd zapisu na serwerze');
@@ -427,6 +459,7 @@ export function saveState() {
   store.state.updatedAt = new Date().toISOString();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store.state));
   if (store.serverConnected) {
+    localStorage.setItem(PENDING_KEY, store.state.updatedAt);
     updateSaveIndicator('saving', 'Zapisywanie...');
     clearTimeout(store.saveTimer);
     store.saveTimer = setTimeout(() => {
@@ -435,6 +468,17 @@ export function saveState() {
   } else {
     updateSaveIndicator('local', 'Zapisano w przeglądarce');
   }
+}
+
+/** Wysyła zaległą zmianę przy zamykaniu strony. Gdy się nie uda, zrobi to następne otwarcie. */
+export function flushOnLeave() {
+  if (!store.serverConnected || !localStorage.getItem(PENDING_KEY)) return;
+  fetch('api/data', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(store.state),
+    keepalive: true
+  }).catch(() => {});
 }
 
 export function getActiveRack() {

@@ -78,6 +78,64 @@ test('spis liczy różnice i pozwala cofnąć wpis', async () => {
   assert.equal(getCount(products[0]).diff, -4);
 });
 
+test('pusty spis dostaje bieżący miesiąc, a rozpoczęty zachowuje swój', async () => {
+  const { createInitialState, migrateAndNormalize } = await load('state.js');
+  const { currentYearMonth } = await load('utils.js');
+  const monthFor = draft => {
+    const state = createInitialState();
+    state.inventoryDraft = { month: '2020-01', person: 'Ola', note: '', counts: {}, ...draft };
+    return migrateAndNormalize(state).inventoryDraft.month;
+  };
+  assert.equal(monthFor({}), currentYearMonth());
+  assert.equal(monthFor({ counts: { p_1: { countedQty: 0, checked: false, comment: '' } } }), currentYearMonth());
+  assert.equal(monthFor({ counts: { p_1: { countedQty: 0, checked: true, comment: '' } } }), '2020-01');
+  assert.equal(monthFor({ note: 'w toku' }), '2020-01');
+});
+
+test('zmiana niewysłana przed odświeżeniem nie ginie, ale nie nadpisuje nowszych danych', async t => {
+  const { store, createInitialState, saveState, loadState } = await load('state.js');
+  const memory = new Map();
+  const saved = { localStorage: globalThis.localStorage, document: globalThis.document, fetch: globalThis.fetch };
+  t.after(() => {
+    clearTimeout(store.saveTimer);
+    store.serverConnected = false;
+    Object.assign(globalThis, saved);
+  });
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    writable: true,
+    value: {
+      getItem: key => memory.get(key) ?? null,
+      setItem: (key, value) => memory.set(key, String(value)),
+      removeItem: key => memory.delete(key)
+    }
+  });
+  globalThis.document = { getElementById: () => null };
+  let server = { ...createInitialState(), updatedAt: '2020-01-01T00:00:00.000Z' };
+  globalThis.fetch = async (_url, options) => {
+    if (options.method === 'POST') server = JSON.parse(options.body);
+    return { ok: true, json: async () => ({ exists: true, data: structuredClone(server) }) };
+  };
+  const sellOneAndReload = async () => {
+    store.state.products[0].qty -= 1;
+    saveState();
+    clearTimeout(store.saveTimer);
+    await loadState();
+  };
+
+  await loadState();
+  await sellOneAndReload();
+  assert.equal(store.state.products[0].qty, 3);
+  assert.equal(server.products[0].qty, 3);
+
+  // Inne urządzenie zapisało później
+  server.products[0].qty = 10;
+  server.updatedAt = '2999-01-01T00:00:00.000Z';
+  await sellOneAndReload();
+  assert.equal(store.state.products[0].qty, 10);
+  assert.equal(server.products[0].qty, 10);
+});
+
 test('escapeHtml unieszkodliwia znaczniki i cudzysłowy', async () => {
   const { escapeHtml } = await load('utils.js');
   assert.equal(escapeHtml(`<img src="x" onerror='a&b'>`), '&lt;img src=&quot;x&quot; onerror=&#39;a&amp;b&#39;&gt;');

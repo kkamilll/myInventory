@@ -11,6 +11,7 @@ import {
   loadState,
   saveState,
   persistToServerNow,
+  flushOnLeave,
   getActiveRack,
   getProductLocation
 } from './state.js';
@@ -173,6 +174,8 @@ function applyTheme(dark) {
 }
 
 function bindGlobalEvents() {
+  window.addEventListener('pagehide', flushOnLeave);
+
   // Zakładki
   document.querySelectorAll('.nav-tab').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
