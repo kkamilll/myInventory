@@ -59,6 +59,25 @@ test('plan wybiera miejsce z towarem i pamięta kliknięte', async () => {
   assert.equal(getActivePlace().comp.id, 'c1');
 });
 
+test('spis liczy różnice i pozwala cofnąć wpis', async () => {
+  const { store, createInitialState, getCount, setCount, getCountSummary } = await load('state.js');
+  store.state = createInitialState();
+  const products = store.state.products.slice(0, 3);
+  store.state.inventoryDraft.counts.p_1 = { countedQty: 0, checked: false, comment: 'karton uszkodzony' };
+
+  setCount('p_1', 1);
+  setCount('p_2', 6);
+  assert.deepEqual(getCount(products[0]), { checked: true, counted: 1, diff: -3 });
+  assert.deepEqual(getCountSummary(products), { total: 3, checked: 2, diffs: 1 });
+
+  setCount('p_1', null);
+  assert.deepEqual(getCount(products[0]), { checked: false, counted: 4, diff: 0 });
+  assert.equal(store.state.inventoryDraft.counts.p_1.comment, 'karton uszkodzony');
+  // Zero to też wynik liczenia, a nie brak wpisu
+  setCount('p_1', 0);
+  assert.equal(getCount(products[0]).diff, -4);
+});
+
 test('escapeHtml unieszkodliwia znaczniki i cudzysłowy', async () => {
   const { escapeHtml } = await load('utils.js');
   assert.equal(escapeHtml(`<img src="x" onerror='a&b'>`), '&lt;img src=&quot;x&quot; onerror=&#39;a&amp;b&#39;&gt;');

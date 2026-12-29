@@ -9,7 +9,7 @@ import {
   showToast,
   uid
 } from '../utils.js';
-import { store, saveState, getOrderedProducts } from '../state.js';
+import { store, saveState, setCount, getOrderedProducts } from '../state.js';
 import { exportClosedMonthToExcel } from '../excel-reports.js';
 import { openConfirmDialog, openSnapshotPreviewModal } from '../modals.js';
 
@@ -171,8 +171,7 @@ export function renderInventoryView() {
       const prod = store.state.products.find(p => p.id === pid);
       if (!prod) return;
       const val = Math.max(0, parseInt(inp.value, 10) || 0);
-      const prev = draft.counts[pid] || { comment: '' };
-      draft.counts[pid] = { ...prev, countedQty: val, checked: true };
+      setCount(pid, val);
 
       const row = inp.closest('.inv-row');
       const diff = val - prod.qty;
@@ -304,6 +303,7 @@ export async function finalizeAndCloseMonth(renderAll) {
   };
 
   store.state.closedMonths.unshift(snapshot);
+  store.countMode = false;
   store.state.defaultPerson = person;
   store.state.inventoryDraft = {
     month: currentYearMonth(),

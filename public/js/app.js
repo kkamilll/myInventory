@@ -59,6 +59,9 @@ function renderKpis() {
 }
 
 function renderShelvesSection() {
+  document.getElementById('btnToggleCount').classList.toggle('active', store.countMode);
+  document.getElementById('btnToggleLayoutEdit').classList.toggle('active', store.layoutEditMode);
+  document.getElementById('layoutEditorBanner').classList.toggle('hidden', !store.layoutEditMode);
   renderRackSelector(renderShelvesSection);
   renderVisualRack({ renderAll, adjustStockQuick });
 }
@@ -137,6 +140,9 @@ function adjustStockQuick(prodId, delta, type, customNote) {
 
 function switchTab(tabName) {
   store.activeTab = tabName;
+  // Spis można prowadzić w obu zakładkach, więc każda pokazuje świeże dane
+  if (tabName === 'inventory') renderInventoryView();
+  if (tabName === 'shelves') renderShelvesSection();
   document.querySelectorAll('.nav-tab').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.tab === tabName);
   });
@@ -224,10 +230,14 @@ function bindGlobalEvents() {
   // Kreator półek
   const toggleLayout = (force) => {
     store.layoutEditMode = typeof force === 'boolean' ? force : !store.layoutEditMode;
-    document.getElementById('btnToggleLayoutEdit').classList.toggle('active', store.layoutEditMode);
-    document.getElementById('layoutEditorBanner').classList.toggle('hidden', !store.layoutEditMode);
+    if (store.layoutEditMode) store.countMode = false;
     renderShelvesSection();
   };
+  document.getElementById('btnToggleCount').addEventListener('click', () => {
+    store.countMode = !store.countMode;
+    if (store.countMode) store.layoutEditMode = false;
+    renderShelvesSection();
+  });
   document.getElementById('btnToggleLayoutEdit').addEventListener('click', () => toggleLayout());
   document.getElementById('btnDoneLayoutEdit').addEventListener('click', () => toggleLayout(false));
   document.getElementById('btnAddShelfTop').addEventListener('click', () => handleAddShelf('top', renderAll));

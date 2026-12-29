@@ -344,6 +344,7 @@ export const store = {
   activeRackId: null,
   activeCompId: null,
   layoutEditMode: false,
+  countMode: false,
   searchQuery: '',
   categoryFilter: 'all',
   tableSort: { field: 'location', dir: 'asc' },
@@ -453,6 +454,30 @@ export function getActivePlace() {
     || places[0];
   store.activeCompId = place.comp.id;
   return place;
+}
+
+/** Wynik liczenia towaru w bieżącym spisie. Niepoliczony ma różnicę 0. */
+export function getCount(prod) {
+  const entry = store.state.inventoryDraft.counts[prod.id];
+  const checked = Boolean(entry && entry.checked);
+  const counted = checked ? Number(entry.countedQty) : prod.qty;
+  return { checked, counted, diff: counted - prod.qty };
+}
+
+/** Zapisuje policzoną ilość, a null cofa liczenie. Uwaga do towaru zostaje. */
+export function setCount(prodId, qty) {
+  const { counts } = store.state.inventoryDraft;
+  const prev = counts[prodId] || { comment: '' };
+  counts[prodId] = { ...prev, countedQty: qty ?? 0, checked: qty !== null };
+}
+
+export function getCountSummary(products) {
+  const results = products.map(getCount);
+  return {
+    total: results.length,
+    checked: results.filter(r => r.checked).length,
+    diffs: results.filter(r => r.diff !== 0).length
+  };
 }
 
 export function getProductLocation(prod) {

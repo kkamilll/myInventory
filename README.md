@@ -12,7 +12,7 @@ Aplikacja do prowadzenia małego magazynu z widokiem regałów: od razu widać, 
 - **Układ:** własne regały, półki i przegródki, przenoszenie towarów myszą
 - **Ruchy:** `−` i `+` na karcie towaru, dostawy i sprzedaż z notatką, cofanie
 - **Lista:** sortowanie, filtry, suma sztuk i wartości
-- **Inwentaryzacja:** spis półka po półce, różnice, archiwum miesięcy
+- **Inwentaryzacja:** liczenie prosto na planie regału, różnice od razu, archiwum miesięcy
 - **Eksport do Excela:** stan, mapa półek, historia i raporty
 - **Wygoda:** jasny i ciemny motyw, widok kompaktowy, wyszukiwarka (`/`), wydruk spisu półek z miejscem na policzony stan
 

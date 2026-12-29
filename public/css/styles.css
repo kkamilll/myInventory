@@ -761,6 +761,8 @@ button:disabled {
 .item-status.low { color: var(--qty-low-text); }
 .plan-cell-notes .zero,
 .item-status.zero { color: var(--qty-zero-text); }
+.plan-cell-notes .ok,
+.count-status .ok { color: var(--qty-ok-text); }
 .plan-cell-notes .found { color: var(--primary); }
 
 .shelf-edit-controls {
@@ -976,6 +978,67 @@ body.compact-density .shelf-item {
 }
 
 .data-table .step-btn { width: 28px; height: 28px; }
+
+/* ==================== SPIS NA REGALE ==================== */
+.count-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.count-progress {
+  flex: 1;
+}
+.count-progress progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin-top: 6px;
+  accent-color: var(--success);
+}
+
+.count-item {
+  cursor: default;
+}
+.count-item .item-title {
+  cursor: default;
+}
+.count-item .item-title:hover .item-name { text-decoration: none; }
+
+.count-status {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.count-status .zero { color: var(--qty-zero-text); }
+.count-status .low { color: var(--qty-low-text); }
+
+.count-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.count-input {
+  width: 84px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  text-align: center;
+}
+.count-input::placeholder {
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.place-foot {
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+  text-align: right;
+}
 
 /* ==================== KARTY I TABELE ==================== */
 .card {
@@ -1645,7 +1708,10 @@ body.compact-density .shelf-item {
   .plan-cell-units strong { font-size: 1.5rem; }
   .shelf-item { flex-wrap: wrap; }
   .item-title { flex-basis: calc(100% - 110px); }
-  .shelf-item .quick-stepper { margin-left: auto; }
+  .shelf-item .quick-stepper,
+  .count-controls { margin-left: auto; }
+  .count-controls .btn { min-height: 44px; }
+  .count-item .item-title { flex-basis: 100%; }
   .shelf-item .step-btn { width: 44px; height: 40px; }
 
   .card { padding: 14px; }

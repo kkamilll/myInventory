@@ -3,6 +3,7 @@ import {
   WIDTH_LABELS,
   escapeHtml,
   formatMoney,
+  formatMonthHuman,
   pluralPl,
   safeIcon,
   showToast,
@@ -13,6 +14,9 @@ import {
   saveState,
   getActiveRack,
   getActivePlace,
+  getCount,
+  getCountSummary,
+  setCount,
   getOrderedProducts,
   getProductLocation,
   matchesFilter,
@@ -74,7 +78,7 @@ function renderPlanCell(shelf, comp, cIdx, activeCompId, filtering) {
   const lowCount = items.filter(isLow).length;
   const ids = `data-shelf="${escapeHtml(shelf.id)}" data-comp="${escapeHtml(comp.id)}"`;
 
-  const notes = [
+  const notes = store.countMode ? countNotes(items) : [
     zeroCount ? `<span class="zero">Brak: ${zeroCount}</span>` : '',
     lowCount ? `<span class="low">Mało: ${lowCount}</span>` : ''
   ].join('');
@@ -99,11 +103,114 @@ function renderPlanCell(shelf, comp, cIdx, activeCompId, filtering) {
       <button type="button" class="plan-cell-main" data-action="select-comp" ${ids} aria-pressed="${comp.id === activeCompId}">
         <span class="plan-cell-name">${escapeHtml(comp.name)}</span>
         <span class="plan-cell-units">${items.length ? `<strong>${sumUnits(items)}</strong> szt.` : 'Puste'}</span>
-        <span class="plan-cell-notes">${filtering && found ? `<span class="found">Znaleziono: ${found}</span>` : notes}</span>
+        <span class="plan-cell-notes">${filtering && found && !store.countMode ? `<span class="found">Znaleziono: ${found}</span>` : notes}</span>
       </button>
       ${editBar}
     </div>
   `;
+}
+
+// ==================== SPIS NA REGALE ====================
+function countNotes(items) {
+  const { total, checked, diffs } = getCountSummary(items);
+  if (total === 0) return '';
+  return (checked === total ? '<span class="ok">✓ Policzone</span>' : `<span>Policzono: ${checked} z ${total}</span>`)
+    + (diffs ? `<span class="zero">Różnice: ${diffs}</span>` : '');
+}
+
+function countStatus(prod) {
+  const { checked, diff } = getCount(prod);
+  if (!checked) return '';
+  if (diff === 0) return '<span class="ok">✓ Zgadza się</span>';
+  return diff < 0
+    ? `<span class="zero">Brakuje ${-diff} szt.</span>`
+    : `<span class="low">Za dużo o ${diff} szt.</span>`;
+}
+
+function countProgress() {
+  const { total, checked, diffs } = getCountSummary(store.state.products);
+  return `
+    <div><strong>Spis: ${escapeHtml(formatMonthHuman(store.state.inventoryDraft.month))}</strong>
+      Policzono ${checked} z ${total}${diffs ? ` • różnice: ${diffs}` : ''}</div>
+    <progress max="${total || 1}" value="${checked}" aria-label="Postęp spisu"></progress>
+  `;
+}
+
+function renderCountItem(prod, placeLabel) {
+  const id = escapeHtml(prod.id);
+  const { checked, counted } = getCount(prod);
+  return `
+    <article class="shelf-item count-item" data-prod-id="${id}" data-color="${escapeHtml(prod.color || 'slate')}">
+      <div class="item-title">
+        <span class="item-name">${safeIcon(prod.icon)} ${escapeHtml(prod.name)}</span>
+        ${placeLabel ? `<span class="item-place">${escapeHtml(placeLabel)}</span>` : ''}
+        <span class="item-details">W programie: <strong>${prod.qty} szt.</strong>${prod.sku ? ` • ${escapeHtml(prod.sku)}` : ''}</span>
+        <span class="count-status" aria-live="polite">${countStatus(prod)}</span>
+      </div>
+      <div class="count-controls">
+        <input type="number" min="0" step="1" inputmode="numeric" class="input-control count-input"
+               data-count="${id}" value="${checked ? counted : ''}" placeholder="ile?"
+               aria-label="Policzono: ${escapeHtml(prod.name)}" />
+        <button type="button" class="btn btn-sm btn-outline" data-action="count-ok" data-id="${id}">Zgadza się</button>
+      </div>
+    </article>
+  `;
+}
+
+/** Odświeża same wyniki. Pola zostają, żeby kursor nie uciekał w trakcie pisania. */
+function updateCountResults(wrapper) {
+  wrapper.querySelector('.count-progress').innerHTML = countProgress();
+  wrapper.querySelectorAll('.count-item').forEach(row => {
+    const prod = store.state.products.find(p => p.id === row.dataset.prodId);
+    if (prod) row.querySelector('.count-status').innerHTML = countStatus(prod);
+  });
+  wrapper.querySelectorAll('.plan-cell').forEach(cell => {
+    const items = store.state.products.filter(p =>
+      p.shelfId === cell.dataset.dropShelf && p.compartmentId === cell.dataset.dropComp);
+    cell.querySelector('.plan-cell-notes').innerHTML = countNotes(items);
+  });
+}
+
+/** Następne miejsce z niepoliczonym towarem, licząc od wybranego, także w innym regale. */
+function goToNextPlace(renderAll) {
+  const places = store.state.racks.flatMap(rack => rack.shelves.flatMap(shelf =>
+    shelf.compartments.map(comp => ({ rackId: rack.id, shelfId: shelf.id, compId: comp.id }))));
+  const current = places.findIndex(p => p.compId === store.activeCompId);
+  const next = [...places.slice(current + 1), ...places.slice(0, current + 1)].find(place =>
+    store.state.products.some(p =>
+      p.shelfId === place.shelfId && p.compartmentId === place.compId && !getCount(p).checked));
+  if (!next) {
+    showToast('Wszystko policzone. Kliknij „Podsumuj spis”.');
+    return;
+  }
+  store.activeRackId = next.rackId;
+  store.activeCompId = next.compId;
+  showResults = false;
+  renderAll();
+}
+
+function bindCountInputs(wrapper, renderAll) {
+  const inputs = [...wrapper.querySelectorAll('.count-input')];
+  inputs.forEach((input, idx) => {
+    input.addEventListener('input', () => {
+      const qty = parseInt(input.value, 10);
+      setCount(input.dataset.count, Number.isNaN(qty) ? null : Math.max(0, qty));
+      updateCountResults(wrapper);
+      saveState();
+    });
+    // Enter prowadzi przez towary, a po ostatnim do następnego miejsca
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (inputs[idx + 1]) {
+        inputs[idx + 1].focus();
+        return;
+      }
+      goToNextPlace(renderAll);
+      const first = document.querySelector('#rackVisualWrapper .count-input');
+      if (first) first.focus();
+    });
+  });
 }
 
 function renderPlan(rack, activeCompId) {
@@ -148,6 +255,7 @@ function renderPlan(rack, activeCompId) {
 }
 
 function renderItem(prod, placeLabel) {
+  if (store.countMode) return renderCountItem(prod, placeLabel);
   const id = escapeHtml(prod.id);
   const level = prod.qty <= 0 ? 'zero' : (isLow(prod) ? 'low' : '');
   const status = { zero: 'Brak', low: 'Mało' }[level];
@@ -205,6 +313,7 @@ function renderPlace({ shelf, comp }) {
         ${items.map(prod => renderItem(prod)).join('')
           || '<p class="place-empty">To miejsce jest puste. Dodaj towar albo przeciągnij go tu na planie.</p>'}
       </div>
+      ${store.countMode ? '<div class="place-foot"><button type="button" class="btn btn-primary" data-action="next-place">Następne miejsce</button></div>' : ''}
     </div>
   `;
 }
@@ -252,7 +361,14 @@ export function renderVisualRack({ renderAll, adjustStockQuick }) {
   const focused = wrapper.contains(document.activeElement) ? { ...document.activeElement.dataset } : null;
 
   const place = getActivePlace();
+  const countBar = store.countMode ? `
+    <div class="count-bar no-print">
+      <div class="count-progress">${countProgress()}</div>
+      <button type="button" class="btn btn-sm btn-outline" data-action="finish-count">Podsumuj spis</button>
+    </div>
+  ` : '';
   wrapper.innerHTML = `
+    ${countBar}
     <div class="rack-view no-print ${store.layoutEditMode ? 'editing' : ''}">
       ${renderPlan(rack, showResults ? null : place.comp.id)}
       ${store.layoutEditMode ? '' : (showResults ? renderResults() : renderPlace(place))}
@@ -260,6 +376,7 @@ export function renderVisualRack({ renderAll, adjustStockQuick }) {
     <div class="print-only">${renderPrintMap()}</div>
   `;
   attachRackInteractions(wrapper, rack, { renderAll, adjustStockQuick });
+  if (store.countMode) bindCountInputs(wrapper, renderAll);
 
   if (focused && focused.action) {
     const same = [...wrapper.querySelectorAll(`[data-action="${focused.action}"]`)]
@@ -281,7 +398,16 @@ function attachRackInteractions(wrapper, rack, { renderAll, adjustStockQuick }) 
         // Na telefonie lista jest pod planem
         const placeEl = wrapper.querySelector('.place');
         if (placeEl && window.matchMedia('(max-width: 900px)').matches) placeEl.scrollIntoView({ block: 'start' });
-      } else if (action === 'quick-minus') adjustStockQuick(prodId, -1, 'sale');
+      } else if (action === 'count-ok') {
+        const prod = store.state.products.find(p => p.id === prodId);
+        if (!prod) return;
+        setCount(prod.id, prod.qty);
+        wrapper.querySelector(`.count-input[data-count="${CSS.escape(prod.id)}"]`).value = prod.qty;
+        updateCountResults(wrapper);
+        saveState();
+      } else if (action === 'next-place') goToNextPlace(renderAll);
+      else if (action === 'finish-count') document.querySelector('[data-tab="inventory"]').click();
+      else if (action === 'quick-minus') adjustStockQuick(prodId, -1, 'sale');
       else if (action === 'quick-plus') adjustStockQuick(prodId, +1, 'delivery');
       else if (action === 'open-move') openStockMoveModal(prodId);
       else if (action === 'edit-prod') openProductModal(prodId);
