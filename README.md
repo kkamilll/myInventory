@@ -1,54 +1,58 @@
-# MyInventoryBank — Magazynek na Półce
+# Magazynek
 
-Lekka, w pełni lokalna aplikacja do prowadzenia małego magazynu biurowego. Zamiast suchej tabeli pokazuje **rysunek regału** — od razu widać, na której półce i w której jej części leży dany towar.
-
-Bez zależności, bez chmury, bez instalacji pakietów: czysty HTML/CSS/JS + mini‑serwer zapisujący dane na dysk.
+Aplikacja do prowadzenia małego magazynu z widokiem regałów: od razu widać, na której półce i w której przegródce leży towar.
 
 ## Funkcje
 
-- **Wizualne półki** — regały, półki i przegródki z kreatorem układu (dodawanie, zmiana kolejności, szerokości, nazw).
-- **Szybkie ruchy** — `−` / `+` bezpośrednio na towarze, większe dostawy i sprzedaż z notatką, cofanie operacji.
-- **Przeciągnij i upuść** — przenoszenie towaru między półkami.
-- **Inwentaryzacja miesięczna** — spis z natury półka po półce, wykrywanie różnic, archiwum zamkniętych miesięcy.
-- **Eksport do Excela (.xlsx)** — stan, mapa półek, historia i raporty inwentaryzacji (generator wbudowany, offline).
-- **Historia ruchów**, wyszukiwarka, filtry kategorii i niskich stanów, wydruk mapy półek (A4).
-- **Responsywny interfejs** — działa na komputerze, tablecie i telefonie.
+- **Półki:** regały, półki i przegródki z kreatorem układu, przenoszenie towarów myszą
+- **Ruchy:** `−` i `+` na karcie towaru, dostawy i sprzedaż z notatką, cofanie
+- **Lista:** sortowanie, filtry, suma sztuk i wartości
+- **Inwentaryzacja:** spis półka po półce, różnice, archiwum miesięcy
+- **Eksport do Excela:** stan, mapa półek, historia i raporty
+- **Wygoda:** jasny i ciemny motyw, widok kompaktowy, wyszukiwarka (`/`), wydruk mapy półek
 
 ## Uruchomienie
 
-**Windows:** dwuklik na `Uruchom Magazynek.bat`. Skrypt użyje Node.js, a gdy go brak — wbudowanego PowerShella.
-
-**Dowolny system (Node.js ≥ 18):**
+Wymaga Node.js 22.5 lub nowszego. Niczego więcej nie trzeba instalować.
 
 ```bash
-npm start
+npm start    # http://localhost:3456
 ```
 
-Aplikacja otworzy się pod adresem <http://localhost:3456> (port można zmienić zmienną `PORT`).
+W Windows wystarczy dwuklik na `Uruchom.bat`. Testy: `npm test`.
 
-## Dane i kopie zapasowe
+## Konfiguracja
 
-| Ścieżka | Zawartość |
-|---|---|
-| `dane/magazynek.json` | aktualny stan — zapisywany automatycznie po każdej zmianie |
-| `dane/kopie/` | dzienne kopie (ostatnie 36) oraz snapshoty zamkniętych inwentaryzacji |
+Wzór: [`.env.example`](.env.example).
 
-Folder `dane/` jest wyłączony z repozytorium. Kopię można też pobrać/wczytać ręcznie z menu **Kopia / Dane**.
+| Zmienna | Domyślnie | Opis |
+| --- | --- | --- |
+| `NODE_ENV` | brak | `production` na serwerze |
+| `HOST` | `127.0.0.1` | Adres nasłuchu (`0.0.0.0` w produkcji) |
+| `PORT` | `3456` | Port HTTP |
+| `DATA_DIR` | `./dane` | Katalog danych |
+| `APP_PASSWORD` | brak | Hasło dostępu do całej aplikacji |
 
-## Bezpieczeństwo
+## Hosting
 
-- Serwer nasłuchuje wyłącznie na `127.0.0.1` — nie jest dostępny z sieci.
-- Udostępniane są tylko pliki interfejsu; dane i kod serwera nie są serwowane.
-- Weryfikacja nagłówków `Host` i `Origin` (ochrona przed DNS rebinding i CSRF), limit rozmiaru żądań, atomowy zapis pliku.
-- Restrykcyjna Content Security Policy i escapowanie wszystkich danych wstawianych do HTML.
+Potrzebny jest serwer z Node.js i trwałym dyskiem: VPS, Render, Railway lub Fly.io. Ustaw `NODE_ENV=production`, `DATA_DIR` na trwałym dysku i `APP_PASSWORD`. Stan serwera: `GET /api/health`.
 
-## Struktura
+Krok po kroku (HTTPS, przeniesienie danych, kopie): [docs/hosting.md](docs/hosting.md).
+
+## Budowa
+
+Node.js bez zewnętrznych bibliotek, wbudowane SQLite, interfejs w czystym JavaScript.
 
 ```
-index.html        interfejs
-styles.css        wygląd (w tym widok mobilny i wydruk)
-app.js            logika aplikacji
-xlsx-export.js    generator plików .xlsx bez bibliotek
-server.js         serwer lokalny (Node.js)
-server.ps1        serwer zapasowy (PowerShell)
+src/server.js    serwer HTTP
+src/storage.js   baza i kopie zapasowe
+public/          interfejs, eksport do Excela
+tests/           testy
+dane/            baza i kopie (poza gitem)
 ```
+
+Plany rozwoju: [TODO.md](TODO.md).
+
+## Autor
+
+[Kamil](https://github.com/kkamilll)

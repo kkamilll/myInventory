@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" />
-  <title>Magazynek Biurowy — Wizualne Półki i Inwentaryzacja</title>
+  <title>Magazynek - Wizualne Półki i Inwentaryzacja</title>
   <meta name="theme-color" content="#1e293b" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%97%84%EF%B8%8F%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
   <!-- TOP HEADER -->
@@ -16,7 +16,7 @@
       <div class="brand-logo" aria-hidden="true">🗄️</div>
       <div>
         <div class="brand-title-row">
-          <h1 class="brand-title">Magazynek na Półce</h1>
+          <h1 class="brand-title">Magazynek</h1>
           <span id="saveStatusBadge" class="save-badge saving" title="Stan zapisu danych">
             <span class="dot"></span>
             <span id="saveStatusText">Ładowanie...</span>
@@ -26,26 +26,29 @@
     </div>
 
     <div class="topbar-actions">
-      <button id="btnAddProductTop" class="btn btn-primary" title="Dodaj nowy produkt na wybraną półkę">
+      <button type="button" id="btnThemeToggle" class="btn btn-icon btn-ghost" title="Przełącz motyw jasny / ciemny" aria-label="Przełącz motyw">
+        🌙
+      </button>
+      <button type="button" id="btnAddProductTop" class="btn btn-primary" title="Dodaj nowy produkt na wybraną półkę">
         <span>＋</span> <span class="btn-label">Nowy towar</span>
       </button>
-      <button id="btnExportExcelTop" class="btn btn-excel" title="Pobierz aktualny stan półek do pliku Microsoft Excel (.xlsx)">
-        <span>📊</span> <span class="btn-label">Eksport do Excela</span>
+      <button type="button" id="btnExportExcelTop" class="btn btn-excel" title="Pobierz aktualny stan półek do pliku Microsoft Excel (.xlsx)">
+        <span>📊</span> <span class="btn-label">Excel</span>
       </button>
       <div class="dropdown">
-        <button id="btnBackupMenu" class="btn btn-ghost" title="Kopia zapasowa i ustawienia pliku danych">
-          <span>💾</span> <span class="btn-label">Kopia / Dane</span> ▾
+        <button type="button" id="btnBackupMenu" class="btn btn-ghost" title="Kopia zapasowa, wydruk i ustawienia">
+          <span>💾</span> <span class="btn-label">Dane</span> ▾
         </button>
         <div id="backupDropdownMenu" class="dropdown-menu hidden">
-          <button id="btnDownloadJson" class="dropdown-item">⬇️ Pobierz kopię zapasową (.json)</button>
+          <button type="button" id="btnDownloadJson" class="dropdown-item">⬇️ Pobierz kopię zapasową (.json)</button>
           <label class="dropdown-item file-label">
             ⬆️ Wczytaj kopię z pliku (.json)
             <input type="file" id="inputImportJson" accept=".json" hidden />
           </label>
           <hr class="dropdown-divider" />
-          <button id="btnPrintShelfMap" class="dropdown-item">🖨️ Drukuj mapę półek i stan (A4)</button>
+          <button type="button" id="btnPrintShelfMap" class="dropdown-item">🖨️ Drukuj mapę półek (A4)</button>
           <hr class="dropdown-divider" />
-          <button id="btnResetDemo" class="dropdown-item danger-text">🔄 Przywróć przykładowe towary</button>
+          <button type="button" id="btnResetDemo" class="dropdown-item danger-text">🔄 Przywróć przykładowe dane</button>
         </div>
       </div>
     </div>
@@ -54,31 +57,35 @@
   <!-- KPI SUMMARY & NAVIGATION TABS -->
   <section class="subbar no-print">
     <div class="nav-tabs" role="tablist">
-      <button class="nav-tab active" data-tab="shelves" role="tab">
+      <button type="button" class="nav-tab active" data-tab="shelves" role="tab">
         🗄️ Półki <span class="tab-pill" id="tabCountShelves">0</span>
       </button>
-      <button class="nav-tab" data-tab="table" role="tab">
+      <button type="button" class="nav-tab" data-tab="table" role="tab">
         📋 Lista
       </button>
-      <button class="nav-tab" data-tab="inventory" role="tab">
+      <button type="button" class="nav-tab" data-tab="inventory" role="tab">
         📅 Inwentaryzacja <span class="tab-pill highlight" id="tabBadgeInventory">Spis</span>
       </button>
-      <button class="nav-tab" data-tab="history" role="tab">
+      <button type="button" class="nav-tab" data-tab="history" role="tab">
         🕒 Historia
       </button>
     </div>
 
     <div class="kpi-strip">
       <div class="kpi-chip" title="Łączna liczba sztuk wszystkich towarów na półkach">
-        <span class="kpi-label">Razem sztuk:</span>
+        <span class="kpi-label">Sztuk:</span>
         <strong id="kpiTotalUnits">0</strong>
       </div>
       <div class="kpi-chip" title="Liczba różnych modeli produktów">
         <span class="kpi-label">Pozycji:</span>
         <strong id="kpiTotalItems">0</strong>
       </div>
-      <button id="kpiLowStockBtn" class="kpi-chip clickable" title="Kliknij, aby podświetlić kończące się produkty">
-        <span class="kpi-label">Kończą się / Brak:</span>
+      <div class="kpi-chip" title="Łączna szacunkowa wartość towarów na półkach">
+        <span class="kpi-label">Wartość:</span>
+        <strong id="kpiTotalValue">0,00 zł</strong>
+      </div>
+      <button type="button" id="kpiLowStockBtn" class="kpi-chip clickable" title="Kliknij, aby podświetlić kończące się produkty">
+        <span class="kpi-label">Niski stan / Brak:</span>
         <strong id="kpiLowStock">0</strong>
       </button>
     </div>
@@ -87,24 +94,24 @@
   <!-- SEARCH & FILTER BAR (shared by Shelves & Table) -->
   <section id="filterBar" class="filter-bar no-print">
     <div class="search-box">
-      <span class="search-icon">🔍</span>
+      <span class="search-icon" aria-hidden="true">🔍</span>
       <input
         type="search"
         id="searchInput"
-        placeholder="Szukaj towaru..."
+        placeholder="Szukaj towaru, modelu lub półki... (naciśnij /)"
         autocomplete="off"
       />
-      <button id="btnClearSearch" class="clear-search hidden" title="Wyczyść wyszukiwanie">✕</button>
+      <button type="button" id="btnClearSearch" class="clear-search hidden" title="Wyczyść wyszukiwanie">✕</button>
     </div>
 
     <div class="category-pills" id="categoryFilterPills">
-      <button class="cat-pill active" data-cat="all">Wszystkie</button>
-      <button class="cat-pill" data-cat="sluchawki">🎧 Słuchawki</button>
-      <button class="cat-pill" data-cat="myszki">🖱️ Myszki i klawiatury</button>
-      <button class="cat-pill" data-cat="tusze">🖨️ Tusze i tonery</button>
-      <button class="cat-pill" data-cat="kable">🔌 Kable i pamięci</button>
-      <button class="cat-pill" data-cat="inne">📦 Inne</button>
-      <button class="cat-pill warn-pill" data-cat="low">⚠️ Niski stan / 0 szt.</button>
+      <button type="button" class="cat-pill active" data-cat="all">Wszystkie</button>
+      <button type="button" class="cat-pill" data-cat="sluchawki">🎧 Słuchawki</button>
+      <button type="button" class="cat-pill" data-cat="myszki">🖱️ Myszki i klawiatury</button>
+      <button type="button" class="cat-pill" data-cat="tusze">🖨️ Tusze i tonery</button>
+      <button type="button" class="cat-pill" data-cat="kable">🔌 Kable i pamięci</button>
+      <button type="button" class="cat-pill" data-cat="inne">📦 Inne</button>
+      <button type="button" class="cat-pill warn-pill" data-cat="low">⚠️ Niski stan / 0</button>
     </div>
   </section>
 
@@ -113,46 +120,42 @@
     <!-- ==================== TAB 1: VISUAL SHELVES ==================== -->
     <section id="view-shelves" class="tab-view active">
       <div class="rack-toolbar no-print">
-        <div class="rack-selector-group" id="rackTabsContainer">
-          <!-- Dynamic rack switcher buttons if user has 1 or more racks -->
-        </div>
+        <div class="rack-selector-group" id="rackTabsContainer"></div>
 
         <div class="rack-controls-right">
-          <span class="hint-text" id="dragHintText">− / + zmiana stanu • przeciągnij towar</span>
-          <button id="btnDensityToggle" class="btn btn-sm btn-outline" type="button" title="Zmień gęstość widoku">
-            ⛶ Kompaktowo
+          <span class="hint-text" id="dragHintText">− / + zmiana stanu • przeciągnij towar między półkami</span>
+          <button type="button" id="btnDensityToggle" class="btn btn-sm btn-outline" title="Zmień gęstość widoku">
+            ⛶ Kompaktowy
           </button>
-          <button id="btnToggleLayoutEdit" class="btn btn-outline">
-            🛠️ Kreator półek (edytuj układ)
+          <button type="button" id="btnToggleLayoutEdit" class="btn btn-sm btn-outline">
+            🛠️ Kreator półek
           </button>
         </div>
       </div>
 
-      <!-- Layout Editor Banner (visible when Kreator półek is active) -->
+      <!-- Layout Editor Banner -->
       <div id="layoutEditorBanner" class="layout-editor-banner hidden no-print">
         <div class="banner-info">
           <strong>🛠️ Tryb edycji układu regału:</strong>
-          Możesz dodawać i usuwać półki, dzielić każdą półkę na części (np. Lewa, Środek, Prawa), zmieniać ich szerokość oraz nazwy.
+          Dodawaj i usuwaj półki, dziel każdą półkę na części, zmieniaj ich szerokość oraz nazwy.
         </div>
         <div class="banner-actions">
-          <button id="btnAddShelfTop" class="btn btn-sm btn-white">＋ Dodaj półkę na górze</button>
-          <button id="btnAddShelfBottom" class="btn btn-sm btn-white">＋ Dodaj półkę na dole</button>
-          <button id="btnRenameRack" class="btn btn-sm btn-white">✏️ Zmień nazwę regału</button>
-          <button id="btnAddNewRack" class="btn btn-sm btn-white">🗄️ Dodaj drugi regał/szafkę</button>
-          <button id="btnDoneLayoutEdit" class="btn btn-sm btn-primary">✓ Gotowe</button>
+          <button type="button" id="btnAddShelfTop" class="btn btn-sm btn-white">＋ Półka u góry</button>
+          <button type="button" id="btnAddShelfBottom" class="btn btn-sm btn-white">＋ Półka na dole</button>
+          <button type="button" id="btnRenameRack" class="btn btn-sm btn-white">✏️ Nazwa regału</button>
+          <button type="button" id="btnAddNewRack" class="btn btn-sm btn-white">🗄️ Nowy regał</button>
+          <button type="button" id="btnDoneLayoutEdit" class="btn btn-sm btn-primary">✓ Gotowe</button>
         </div>
       </div>
 
-      <!-- PRINT HEADER (only visible when printing A4 protocol/map) -->
+      <!-- PRINT HEADER -->
       <div class="print-only print-header">
-        <h2 id="printTitle">Mapa półek i stan magazynku biurowego</h2>
+        <h2 id="printTitle">Mapa półek i stan magazynku</h2>
         <p id="printSubtitle"></p>
       </div>
 
       <!-- THE ILLUSTRATED BOOKCASE / RACK -->
-      <div id="rackVisualWrapper" class="rack-visual-wrapper">
-        <!-- Rendered dynamically by app.js -->
-      </div>
+      <div id="rackVisualWrapper" class="rack-visual-wrapper"></div>
     </section>
 
     <!-- ==================== TAB 2: EXCEL-LIKE TABLE ==================== -->
@@ -160,12 +163,12 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>📋 Zestawienie tabelaryczne (widok jak w Excelu)</h2>
-            <p class="muted">Wszystkie towary z dokładnym wskazaniem półki i części półki</p>
+            <h2>📋 Zestawienie tabelaryczne</h2>
+            <p class="muted">Wszystkie towary z dokładnym wskazaniem półki i części półki - kliknij nagłówek kolumny, aby posortować</p>
           </div>
           <div class="card-header-actions no-print">
-            <button id="btnAddProductTable" class="btn btn-primary">＋ Dodaj towar</button>
-            <button id="btnExportExcelTable" class="btn btn-excel">📊 Pobierz Excel (.xlsx)</button>
+            <button type="button" id="btnAddProductTable" class="btn btn-primary">＋ Dodaj towar</button>
+            <button type="button" id="btnExportExcelTable" class="btn btn-excel">📊 Pobierz Excel (.xlsx)</button>
           </div>
         </div>
 
@@ -173,15 +176,15 @@
           <table class="data-table" id="stockTable">
             <thead>
               <tr>
-                <th>Regał / Półka</th>
+                <th class="sortable" data-sort="location">Regał / Półka <span class="sort-arrow">↑</span></th>
                 <th>Część półki</th>
                 <th>Kategoria</th>
-                <th>Nazwa towaru</th>
+                <th class="sortable" data-sort="name">Nazwa towaru <span class="sort-arrow">↕</span></th>
                 <th>Kod / Model</th>
-                <th class="num-col">Stan na półce</th>
+                <th class="num-col sortable" data-sort="qty">Stan <span class="sort-arrow">↕</span></th>
                 <th class="num-col no-print">Szybka zmiana</th>
-                <th class="num-col">Cena jedn.</th>
-                <th class="num-col">Wartość</th>
+                <th class="num-col sortable" data-sort="price">Cena jedn. <span class="sort-arrow">↕</span></th>
+                <th class="num-col sortable" data-sort="value">Wartość <span class="sort-arrow">↕</span></th>
                 <th class="no-print">Akcje</th>
               </tr>
             </thead>
@@ -195,14 +198,13 @@
     <!-- ==================== TAB 3: MONTHLY INVENTORY ==================== -->
     <section id="view-inventory" class="tab-view hidden">
       <div class="inventory-grid">
-        <!-- Left/Main column: Current Month Count Sheet -->
         <div class="card">
           <div class="card-header">
             <div>
-              <h2>📅 Inwentaryzacja na koniec miesiąca (Spis z natury)</h2>
+              <h2>📅 Inwentaryzacja miesięczna (Spis z natury)</h2>
               <p class="muted">Przejdź wzrokiem półka po półce, sprawdź ilość na półce i zatwierdź stan na koniec miesiąca.</p>
             </div>
-            <div class="inventory-month-Controls">
+            <div class="inventory-month-controls">
               <label for="invMonthInput" class="field-inline-label">Miesiąc:</label>
               <input type="month" id="invMonthInput" class="input-control month-picker" />
             </div>
@@ -212,10 +214,10 @@
             <div class="inv-progress-top">
               <span id="invProgressLabel">Sprawdzono: 0 z 0 pozycji</span>
               <div class="inv-quick-btns">
-                <button id="btnInvConfirmAllMatch" class="btn btn-sm btn-outline" title="Zaznacz wszystkie niesprawdzone pozycje jako zgodne ze stanem w programie">
-                  ✓ Wszystkie stany zgadzają się z półką
+                <button type="button" id="btnInvConfirmAllMatch" class="btn btn-sm btn-outline" title="Zaznacz wszystkie niesprawdzone pozycje jako zgodne ze stanem w programie">
+                  ✓ Wszystkie stany się zgadzają
                 </button>
-                <button id="btnInvResetDraft" class="btn btn-sm btn-ghost">Wyczyść odhaczenia</button>
+                <button type="button" id="btnInvResetDraft" class="btn btn-sm btn-ghost">Wyczyść</button>
               </div>
             </div>
             <div class="progress-track">
@@ -226,29 +228,26 @@
           <div class="inv-meta-row">
             <div class="form-group-inline">
               <label for="invPersonInput">Osoba spisująca:</label>
-              <input type="text" id="invPersonInput" class="input-control" placeholder="np. Ada" value="Ada" />
+              <input type="text" id="invPersonInput" class="input-control" placeholder="np. Jan Kowalski" />
             </div>
             <div class="form-group-inline flex-1">
               <label for="invNoteInput">Uwagi do miesiąca:</label>
-              <input type="text" id="invNoteInput" class="input-control" placeholder="np. Inwentaryzacja na koniec miesiąca — wszystko przeliczone" />
+              <input type="text" id="invNoteInput" class="input-control" placeholder="np. Inwentaryzacja na koniec miesiąca - wszystko przeliczone" />
             </div>
           </div>
 
-          <div id="invChecklistContainer" class="inv-checklist-container">
-            <!-- Grouped shelf-by-shelf & compartment-by-compartment -->
-          </div>
+          <div id="invChecklistContainer" class="inv-checklist-container"></div>
 
           <div class="inv-footer-bar">
             <div id="invSummaryDiffs" class="inv-summary-diffs"></div>
             <div class="inv-footer-actions">
-              <button id="btnSaveCloseMonth" class="btn btn-success btn-lg">
-                ✅ Zatwierdź inwentaryzację miesiąca i pobierz Excel (.xlsx)
+              <button type="button" id="btnSaveCloseMonth" class="btn btn-success btn-lg">
+                ✅ Zatwierdź inwentaryzację i pobierz Excel (.xlsx)
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Right column: Saved Monthly Snapshots Archive -->
         <aside class="card inv-archive-card">
           <div class="card-header">
             <div>
@@ -256,9 +255,7 @@
               <p class="muted">Archiwum poprzednich inwentaryzacji</p>
             </div>
           </div>
-          <div id="closedMonthsList" class="closed-months-list">
-            <!-- Populated dynamically -->
-          </div>
+          <div id="closedMonthsList" class="closed-months-list"></div>
         </aside>
       </div>
     </section>
@@ -278,7 +275,7 @@
               <option value="delivery">Tylko dostawy / przyjęcia (+)</option>
               <option value="inventory">Korekty inwentaryzacyjne</option>
             </select>
-            <button id="btnExportHistoryExcel" class="btn btn-excel">📊 Eksport historii (.xlsx)</button>
+            <button type="button" id="btnExportHistoryExcel" class="btn btn-excel">📊 Eksport historii (.xlsx)</button>
           </div>
         </div>
         <div class="table-responsive">
@@ -306,7 +303,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="productModalTitle">Dodaj towar na półkę</h3>
-        <button class="modal-close" data-close-modal="productModal">✕</button>
+        <button type="button" class="modal-close" data-close-modal="productModal">✕</button>
       </div>
       <form id="productForm" class="modal-body">
         <input type="hidden" id="prodId" />
@@ -317,14 +314,14 @@
             <input type="text" id="prodName" class="input-control" required placeholder="np. Tusz HP 652 Czarny, Mysz Logitech M185" />
           </div>
           <div class="form-group">
-            <label for="prodSku">Model / Kod / Kolor tuszu (opcjonalnie)</label>
+            <label for="prodSku">Model / Kod / Kolor (opcjonalnie)</label>
             <input type="text" id="prodSku" class="input-control" placeholder="np. F6V25AE / Czarny / USB-C" />
           </div>
         </div>
 
         <div class="form-row two-cols">
           <div class="form-group">
-            <label for="prodCategory">Kategoria i ikonka na półce</label>
+            <label for="prodCategory">Kategoria</label>
             <select id="prodCategory" class="input-control">
               <option value="sluchawki">🎧 Słuchawki</option>
               <option value="myszki">🖱️ Myszki i klawiatury</option>
@@ -334,7 +331,7 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="prodIcon">Ikonka rysunku</label>
+            <label>Ikonka na półce</label>
             <div class="icon-picker" id="iconPicker">
               <button type="button" class="icon-choice selected" data-icon="🎧">🎧</button>
               <button type="button" class="icon-choice" data-icon="🖱️">🖱️</button>
@@ -367,18 +364,18 @@
             <input type="number" id="prodQty" class="input-control" min="0" step="1" value="1" required />
           </div>
           <div class="form-group">
-            <label for="prodMinQty">Ostrzegaj gdy mniej niż (szt.)</label>
+            <label for="prodMinQty">Ostrzegaj gdy ≤ (szt.)</label>
             <input type="number" id="prodMinQty" class="input-control" min="0" step="1" value="2" />
           </div>
           <div class="form-group">
-            <label for="prodPrice">Cena sprzedaży brutto (zł, opcj.)</label>
+            <label for="prodPrice">Cena brutto (zł, opcj.)</label>
             <input type="number" id="prodPrice" class="input-control" min="0" step="0.01" placeholder="np. 59.00" />
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Kolor oznaczenia na półce (np. kolor pudełka / tuszu CMYK)</label>
+            <label>Kolor paska oznaczenia na półce</label>
             <div class="color-picker" id="colorPicker">
               <button type="button" class="color-choice selected" data-color="slate" style="--swatch:#64748b" title="Domyślny"></button>
               <button type="button" class="color-choice" data-color="black" style="--swatch:#1e293b" title="Czarny (Black)"></button>
@@ -393,7 +390,7 @@
         </div>
 
         <div class="form-group">
-          <label for="prodNotes">Notatka (np. do jakiej drukarki pasuje, gdzie leży zapas)</label>
+          <label for="prodNotes">Notatka (np. do jakiej drukarki pasuje)</label>
           <input type="text" id="prodNotes" class="input-control" placeholder="np. Pasuje do HP DeskJet 2135 / 3635" />
         </div>
 
@@ -408,12 +405,12 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: QUICK STOCK MOVEMENT (+/- WIECEJ SZTUK Z NOTATKĄ) ==================== -->
+  <!-- ==================== MODAL: QUICK STOCK MOVEMENT ==================== -->
   <div id="stockMoveModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
     <div class="modal-card modal-sm">
       <div class="modal-header">
         <h3 id="stockMoveTitle">Zmień ilość na półce</h3>
-        <button class="modal-close" data-close-modal="stockMoveModal">✕</button>
+        <button type="button" class="modal-close" data-close-modal="stockMoveModal">✕</button>
       </div>
       <form id="stockMoveForm" class="modal-body">
         <input type="hidden" id="moveProdId" />
@@ -437,7 +434,7 @@
 
         <div class="form-group">
           <label for="moveNoteInput">Krótka notatka (opcjonalnie)</label>
-          <input type="text" id="moveNoteInput" class="input-control" placeholder="np. Sprzedaż dla klienta / Faktura / Dostawa z Action" />
+          <input type="text" id="moveNoteInput" class="input-control" placeholder="np. Sprzedaż dla klienta / Faktura / Dostawa" />
         </div>
 
         <div class="modal-footer">
@@ -456,23 +453,42 @@
     <div class="modal-card modal-lg">
       <div class="modal-header">
         <h3 id="snapshotModalTitle">Raport inwentaryzacji</h3>
-        <button class="modal-close" data-close-modal="snapshotModal">✕</button>
+        <button type="button" class="modal-close" data-close-modal="snapshotModal">✕</button>
       </div>
       <div class="modal-body" id="snapshotModalBody"></div>
       <div class="modal-footer">
         <button type="button" id="btnDeleteSnapshot" class="btn btn-danger-ghost">🗑️ Usuń wpis z archiwum</button>
         <div class="modal-footer-right">
-          <button type="button" id="btnExportSnapshotExcel" class="btn btn-excel">📊 Pobierz ten miesiąc do Excela (.xlsx)</button>
+          <button type="button" id="btnExportSnapshotExcel" class="btn btn-excel">📊 Pobierz Excel (.xlsx)</button>
           <button type="button" class="btn btn-ghost" data-close-modal="snapshotModal">Zamknij</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- TOAST NOTIFICATION (with quick Undo / Note) -->
+  <!-- ==================== MODAL: CUSTOM PROMPT / CONFIRM DIALOG ==================== -->
+  <div id="dialogModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="dialogModalTitle">Potwierdzenie</h3>
+        <button type="button" id="dialogCloseBtn" class="modal-close">✕</button>
+      </div>
+      <form id="dialogForm" class="modal-body">
+        <p id="dialogModalMessage" class="dialog-message"></p>
+        <div id="dialogInputWrap" class="form-group hidden">
+          <input type="text" id="dialogInput" class="input-control" autocomplete="off" />
+        </div>
+        <div class="modal-footer dialog-footer">
+          <button type="button" id="dialogCancelBtn" class="btn btn-ghost">Anuluj</button>
+          <button type="submit" id="dialogConfirmBtn" class="btn btn-primary">Potwierdź</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
   <div id="toastContainer" class="toast-container no-print"></div>
 
-  <script src="xlsx-export.js"></script>
-  <script src="app.js"></script>
+  <script type="module" src="/js/app.js"></script>
 </body>
 </html>
