@@ -2,7 +2,7 @@
 
 Aplikacja do prowadzenia małego magazynu z widokiem regałów: od razu widać, na której półce i w której przegródce leży towar.
 
-**[Zobacz demo](https://kkamilll.github.io/MyInventoryBank/)** (fikcyjne dane, zmiany zostają tylko w Twojej przeglądarce)
+**[Zobacz demo](https://kkamilll.github.io/myInventory/)** (fikcyjne dane, zmiany zostają tylko w Twojej przeglądarce)
 
 ![Widok regałów](docs/screenshot.png)
 
