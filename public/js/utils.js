@@ -48,7 +48,7 @@ export function formatMoney(val) {
   return Number(val).toLocaleString('pl-PL', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
-  }) + ' zł';
+  }) + '\u00a0zł';
 }
 
 export function formatMonthHuman(ym) {

@@ -72,31 +72,26 @@ function renderShelfProductCard(prod, filtering) {
   }
 
   const qtyClass = isZero ? 'zero' : (isLow ? 'low' : '');
-  const qtyText = isZero ? 'BRAK' : `${prod.qty} szt.`;
+  const status = isZero ? 'Brak' : (isLow ? 'Mało' : '');
   const subline = [prod.sku, prod.price ? formatMoney(prod.price) : ''].filter(Boolean).join(' • ');
+  const id = escapeHtml(prod.id);
 
   return `
     <article class="shelf-item${stateClasses}"
              draggable="true"
-             data-prod-id="${escapeHtml(prod.id)}"
+             data-prod-id="${id}"
              data-color="${escapeHtml(prod.color || 'slate')}"
              title="${escapeHtml(prod.name)}${prod.notes ? ' - ' + escapeHtml(prod.notes) : ''}">
-      <div class="item-top-row">
-        <div class="item-icon-box" data-action="edit-prod" data-id="${escapeHtml(prod.id)}">${safeIcon(prod.icon)}</div>
-        <div class="item-title-wrap" data-action="edit-prod" data-id="${escapeHtml(prod.id)}">
-          <div class="item-name">${escapeHtml(prod.name)}</div>
-          ${subline ? `<div class="item-sku">${escapeHtml(subline)}</div>` : ''}
-        </div>
+      <div class="qty-pill ${qtyClass}" data-action="open-move" data-id="${id}" title="Kliknij, aby wpisać większą dostawę lub sprzedaż z notatką"><strong>${prod.qty}</strong> szt.</div>
+      <div class="item-icon-box" data-action="edit-prod" data-id="${id}">${safeIcon(prod.icon)}</div>
+      <div class="item-title-wrap" data-action="edit-prod" data-id="${id}">
+        <div class="item-name">${escapeHtml(prod.name)}</div>
+        <div class="item-sku">${status ? `<span class="item-status ${qtyClass}">${status}</span>` : ''}${escapeHtml(subline)}</div>
       </div>
-      <div class="item-bottom-row">
-        <span class="qty-pill ${qtyClass}" data-action="open-move" data-id="${escapeHtml(prod.id)}" title="Kliknij, aby wpisać większą dostawę lub sprzedaż z notatką">
-          ${qtyText}
-        </span>
-        <div class="quick-stepper no-print">
-          <button type="button" class="step-btn minus" data-action="quick-minus" data-id="${escapeHtml(prod.id)}" title="Sprzedaż / Wydanie −1 szt.">−</button>
-          <button type="button" class="step-btn plus" data-action="quick-plus" data-id="${escapeHtml(prod.id)}" title="Dostawa / Zwrot +1 szt.">＋</button>
-          <button type="button" class="step-btn more" data-action="open-move" data-id="${escapeHtml(prod.id)}" title="Więcej sztuk / notatka">±</button>
-        </div>
+      <div class="quick-stepper no-print">
+        <button type="button" class="step-btn minus" data-action="quick-minus" data-id="${id}" title="Sprzedaż / Wydanie −1 szt.">−</button>
+        <button type="button" class="step-btn plus" data-action="quick-plus" data-id="${id}" title="Dostawa / Zwrot +1 szt.">＋</button>
+        <button type="button" class="step-btn more" data-action="open-move" data-id="${id}" title="Więcej sztuk / notatka">±</button>
       </div>
     </article>
   `;
@@ -119,6 +114,8 @@ export function renderVisualRack({ renderAll, adjustStockQuick }) {
     : '';
 
   const shelvesHtml = rack.shelves.map((shelf, sIdx) => {
+    const shelfProducts = rackProducts.filter(p => p.shelfId === shelf.id);
+    const shelfUnits = shelfProducts.reduce((acc, p) => acc + p.qty, 0);
     const editControlsHtml = store.layoutEditMode ? `
       <div class="shelf-edit-controls no-print">
         <button type="button" class="comp-mini-btn" data-action="add-comp" data-shelf="${escapeHtml(shelf.id)}" title="Dodaj przegródkę na tej półce">＋ Część półki</button>
@@ -146,7 +143,7 @@ export function renderVisualRack({ renderAll, adjustStockQuick }) {
       ` : '';
 
       const cardsHtml = itemsInComp.length === 0
-        ? `<div class="empty-compartment-placeholder">Puste miejsce na półce</div>`
+        ? `<div class="empty-compartment-placeholder">Puste</div>`
         : itemsInComp.map(prod => renderShelfProductCard(prod, filtering)).join('');
 
       return `
@@ -172,6 +169,7 @@ export function renderVisualRack({ renderAll, adjustStockQuick }) {
       <div class="shelf-level" data-shelf-id="${escapeHtml(shelf.id)}">
         <div class="shelf-header-strip">
           <span class="shelf-badge">${escapeHtml(shelf.name)}</span>
+          <span class="shelf-sum">${pluralPl(shelfProducts.length, 'pozycja', 'pozycje', 'pozycji')} • <strong>${shelfUnits} szt.</strong></span>
           ${editControlsHtml}
         </div>
         <div class="shelf-compartments">
